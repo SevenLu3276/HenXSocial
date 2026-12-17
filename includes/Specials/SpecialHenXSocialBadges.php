@@ -3,6 +3,7 @@
 namespace HenXSocial\Specials;
 
 use HenXSocial\Services\AchievementService;
+use HenXSocial\Services\ContributionService;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
 
@@ -46,6 +47,7 @@ class SpecialHenXSocialBadges extends SpecialPage {
 		$req = $this->getRequest();
 		$out->setPageTitleMsg( $this->msg( 'henxsocialbadges' ) );
 		$out->addModuleStyles( [ 'ext.henxsocial.styles' ] );
+		$out->addModules( [ 'ext.henxsocial.scripts' ] );
 
 		$achService = new AchievementService();
 		$notice = '';
@@ -86,7 +88,42 @@ class SpecialHenXSocialBadges extends SpecialPage {
 					$achService->revokeBadge( $targetUser->getId(), $badgeCode );
 					$notice = '<div class="hxs-alert hxs-alert-ok">' . htmlspecialchars( $this->msg( 'henxsocial-admin-badge-revoked', $targetUser->getName(), $badgeCode )->text() ) . '</div>';
 				}
+			} elseif ( $op === 'save_levels' ) {
+				$stepInc = $req->getInt( 'level_step_increment', 300 );
+				$mins = $req->getArray( 'level_min', [] );
+				$titles = $req->getArray( 'level_title', [] );
+				$rawMap = [];
+				$cnt = max( count( $mins ), count( $titles ) );
+				for ( $i = 0; $i < $cnt; $i++ ) {
+					$lv = (int)( $mins[$i] ?? 0 );
+					$lbl = trim( (string)( $titles[$i] ?? '' ) );
+					if ( $lv >= 1 && $lbl !== '' ) {
+						$rawMap[$lv] = $lbl;
+					}
+				}
+				$status = ContributionService::saveLevelConfig( $user, $stepInc, $rawMap );
+				$notice = $status->isOK()
+					? '<div class="hxs-alert hxs-alert-ok">' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-saved' )->text() ) . '</div>'
+					: '<div class="hxs-alert hxs-alert-err">' . htmlspecialchars( $status->getMessage()->text() ) . '</div>';
+			} elseif ( $op === 'reset_levels' ) {
+				$status = ContributionService::resetLevelConfig( $user );
+				$notice = $status->isOK()
+					? '<div class="hxs-alert hxs-alert-ok">' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-reset-done' )->text() ) . '</div>'
+					: '<div class="hxs-alert hxs-alert-err">' . htmlspecialchars( $status->getMessage()->text() ) . '</div>';
 			}
+		}
+
+		$levelCfg = ContributionService::getLevelConfig();
+		$lvMinPh = htmlspecialchars( $this->msg( 'henxsocial-admin-level-min-placeholder' )->text(), ENT_QUOTES );
+		$lvTitlePh = htmlspecialchars( $this->msg( 'henxsocial-admin-level-title-placeholder' )->text(), ENT_QUOTES );
+		$lvRemoveTitle = htmlspecialchars( $this->msg( 'henxsocial-links-remove' )->text(), ENT_QUOTES );
+		$levelRowsHtml = '';
+		foreach ( $levelCfg['titles'] as $minLv => $lvTitle ) {
+			$levelRowsHtml .= '<div class="hxs-link-edit-row" data-hxs-level-row>'
+				. '<input type="number" name="level_min[]" min="1" max="999" value="' . (int)$minLv . '" placeholder="' . $lvMinPh . '">'
+				. '<input type="text" name="level_title[]" maxlength="32" value="' . htmlspecialchars( $lvTitle, ENT_QUOTES ) . '" placeholder="' . $lvTitlePh . '">'
+				. '<button type="button" class="hxs-btn hxs-btn-sm hxs-btn-ghost hxs-link-remove-btn" data-hxs-level-remove title="' . $lvRemoveTitle . '">&times;</button>'
+				. '</div>';
 		}
 
 		$badges = $achService->getAllBadges();
@@ -116,7 +153,7 @@ class SpecialHenXSocialBadges extends SpecialPage {
 				. '</tr>';
 		}
 
-		$html = '<div class="hxs-shell">'
+		$html = '<div class="hxs-shell" id="henx-social-root" data-hxs-config="{}">'
 			. $notice
 			. '<div class="hxs-overview-grid">'
 				. '<form method="post" class="hxs-card hxs-form">'
@@ -152,6 +189,28 @@ class SpecialHenXSocialBadges extends SpecialPage {
 				. '<h3 class="hxs-card-title">' . htmlspecialchars( $this->msg( 'henxsocial-admin-list-title', count( $badges ) )->text() ) . '</h3>'
 				. '<div class="hxs-table-wrap"><table class="hxs-table"><thead><tr><th>Icon</th><th>Code</th><th>Badge</th><th>Rarity</th><th>Rule</th><th>Action</th></tr></thead><tbody>' . $tableRows . '</tbody></table></div>'
 			. '</div>'
+			. '<form method="post" class="hxs-card hxs-form">'
+				. '<input type="hidden" name="wpEditToken" value="' . $token . '">'
+				. '<h3 class="hxs-card-title">' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-title' )->text() ) . '</h3>'
+				. '<p class="hxs-muted" style="margin:0 0 8px 0;font-size:13px;">' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-desc' )->text() ) . '</p>'
+				. '<div class="hxs-form-grid">'
+					. '<label class="hxs-field"><span>' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-step' )->text() ) . '</span>'
+						. '<input type="number" name="level_step_increment" min="0" max="50000" value="' . (int)$levelCfg['step_increment'] . '"></label>'
+				. '</div>'
+				. '<div class="hxs-field">'
+					. '<span>' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-tiers-label' )->text() ) . '</span>'
+					. '<div class="hxs-links-editor" data-hxs-levels-editor>'
+						. '<div class="hxs-links-editor-list" data-hxs-levels-list>' . $levelRowsHtml . '</div>'
+						. '<div class="hxs-links-editor-bar">'
+							. '<button type="button" class="hxs-btn hxs-btn-sm hxs-btn-ghost" data-hxs-level-add>' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-add' )->text() ) . '</button>'
+						. '</div>'
+					. '</div>'
+				. '</div>'
+				. '<div class="hxs-form-actions">'
+					. '<button type="submit" name="op" value="reset_levels" class="hxs-btn hxs-btn-ghost">' . htmlspecialchars( $this->msg( 'henxsocial-admin-levels-reset' )->text() ) . '</button>'
+					. '<button type="submit" name="op" value="save_levels" class="hxs-btn hxs-btn-primary">' . htmlspecialchars( $this->msg( 'henxsocial-save' )->text() ) . '</button>'
+				. '</div>'
+			. '</form>'
 		. '</div>';
 
 		$out->addHTML( $html );

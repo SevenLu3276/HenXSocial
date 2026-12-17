@@ -2,7 +2,11 @@
 
 namespace HenXSocial\Services;
 
+use MediaWiki\CommentStore\CommentStoreComment;
+use MediaWiki\Content\ContentHandler;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Revision\SlotRecord;
+use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 
@@ -14,6 +18,8 @@ use MediaWiki\User\User;
 class ContributionService {
 
 	private const CACHE_TTL = 180;
+	private const LEVEL_CONFIG_PAGE = 'HenXSocial-levels.json';
+	private static ?array $levelConfigMemo = null;
 
 	/**
 	 * Summary stats & EXP/Level for a user.
@@ -30,7 +36,7 @@ class ContributionService {
 		$cache = $services->getMainWANObjectCache();
 		$key = $cache->makeKey( 'henxsocial', 'contrib-summary', 'v2', $userId );
 
-		return $cache->getWithSetCallback(
+		$base = $cache->getWithSetCallback(
 			$key,
 			self::CACHE_TTL,
 			function () use ( $user, $userId, $services ) {
@@ -77,7 +83,6 @@ class ContributionService {
 				$joinedDate = $regUnix > 0 ? date( 'Y-m-d', $regUnix ) : '—';
 
 				$exp = $totalEdits * 10 + $createdPages * 40 + $badgeCount * 50;
-				$levelInfo = self::calculateLevel( $exp );
 
 				return [
 					'total_edits' => $totalEdits,
@@ -87,14 +92,17 @@ class ContributionService {
 					'joined_days' => $joinedDays,
 					'joined_date' => $joinedDate,
 					'exp' => $exp,
-					'level' => $levelInfo['level'],
-					'level_title' => $levelInfo['title'],
-					'level_tier' => $levelInfo['tier'],
-					'level_progress' => $levelInfo['progress'],
-					'next_level_exp' => $levelInfo['next_exp'],
 				];
 			}
 		);
+
+		$levelInfo = self::calculateLevel( (int)( $base['exp'] ?? 0 ) );
+		$base['level'] = $levelInfo['level'];
+		$base['level_title'] = $levelInfo['title'];
+		$base['level_tier'] = $levelInfo['tier'];
+		$base['level_progress'] = $levelInfo['progress'];
+		$base['next_level_exp'] = $levelInfo['next_exp'];
+		return $base;
 	}
 
 	/**
@@ -212,7 +220,7 @@ class ContributionService {
 		$cache = $services->getMainWANObjectCache();
 		$key = $cache->makeKey( 'henxsocial', 'leaderboard', 'v2', $period, $limit );
 
-		return $cache->getWithSetCallback(
+		$rows = $cache->getWithSetCallback(
 			$key,
 			300,
 			function () use ( $period, $limit, $services ) {
@@ -321,6 +329,7 @@ class ContributionService {
 						'url' => Title::makeTitle( NS_USER, $uName )->getLocalURL(),
 						'edits' => $item['edits'],
 						'badges' => $badgeCnt,
+						'exp' => $exp,
 						'level' => $lv['level'],
 						'level_title' => $lv['title'],
 						'level_tier' => $lv['tier'],
@@ -329,6 +338,193 @@ class ContributionService {
 				return $list;
 			}
 		);
+
+		foreach ( $rows as &$row ) {
+			if ( isset( $row['exp'] ) ) {
+				$lv = self::calculateLevel( (int)$row['exp'] );
+				$row['level'] = $lv['level'];
+				$row['level_title'] = $lv['title'];
+				$row['level_tier'] = $lv['tier'];
+			}
+		}
+		unset( $row );
+		return $rows;
+	}
+
+	/**
+	 * Built-in localized 100-level titles map (minLevel => title).
+	 *
+	 * @return array<int,string>
+	 */
+	public static function getBuiltinLevelTitles(): array {
+		$keys = [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 50, 75, 100 ];
+		$out = [];
+		foreach ( $keys as $lv ) {
+			$out[$lv] = wfMessage( "henxsocial-level-title-{$lv}" )->text();
+		}
+		return $out;
+	}
+
+	/**
+	 * Load effective level progression config.
+	 * Priority: 1) On-wiki MediaWiki:HenXSocial-levels.json (Special:HenXSocialBadges)
+	 *           2) LocalSettings.php ($wgHenXSocialLevelTitles / $wgHenXSocialLevelStepIncrement)
+	 *           3) Built-in localized 100-level defaults.
+	 *
+	 * @return array{step_increment:int,titles:array<int,string>,source:string}
+	 */
+	public static function getLevelConfig(): array {
+		if ( self::$levelConfigMemo !== null ) {
+			return self::$levelConfigMemo;
+		}
+
+		$services = MediaWikiServices::getInstance();
+		$cache = $services->getMainWANObjectCache();
+		$key = $cache->makeKey( 'henxsocial', 'level-config', 'v1' );
+
+		$cfg = $cache->getWithSetCallback(
+			$key,
+			600,
+			static function () use ( $services ) {
+				$mwConfig = $services->getMainConfig();
+				$defaultStep = $mwConfig->has( 'HenXSocialLevelStepIncrement' )
+					? max( 0, min( 50000, (int)$mwConfig->get( 'HenXSocialLevelStepIncrement' ) ) )
+					: 300;
+				$lsTitles = $mwConfig->has( 'HenXSocialLevelTitles' )
+					? self::sanitizeLevelTitlesMap( $mwConfig->get( 'HenXSocialLevelTitles' ) )
+					: [];
+
+				$title = Title::makeTitleSafe( NS_MEDIAWIKI, self::LEVEL_CONFIG_PAGE );
+				if ( $title ) {
+					$wikiPage = $services->getWikiPageFactory()->newFromTitle( $title );
+					if ( $wikiPage->exists() ) {
+						$content = $wikiPage->getContent();
+						if ( $content && method_exists( $content, 'getText' ) ) {
+							$decoded = json_decode( (string)$content->getText(), true );
+							if ( is_array( $decoded ) && empty( $decoded['reset'] ) ) {
+								$step = isset( $decoded['step_increment'] )
+									? max( 0, min( 50000, (int)$decoded['step_increment'] ) )
+									: $defaultStep;
+								$wikiTitles = self::sanitizeLevelTitlesMap( $decoded['titles'] ?? [] );
+								if ( $wikiTitles ) {
+									return [
+										'step_increment' => $step,
+										'titles' => $wikiTitles,
+										'source' => 'wiki',
+									];
+								}
+							}
+						}
+					}
+				}
+
+				if ( $lsTitles ) {
+					return [
+						'step_increment' => $defaultStep,
+						'titles' => $lsTitles,
+						'source' => 'config',
+					];
+				}
+
+				return [
+					'step_increment' => $defaultStep,
+					'titles' => [],
+					'source' => 'builtin',
+				];
+			}
+		);
+
+		// Hydrate localized built-in titles dynamically per viewer language when source is builtin
+		if ( $cfg['source'] === 'builtin' || empty( $cfg['titles'] ) ) {
+			$cfg['titles'] = self::getBuiltinLevelTitles();
+		}
+
+		self::$levelConfigMemo = $cfg;
+		return $cfg;
+	}
+
+	/**
+	 * Persist admin-configured level curve & titles into MediaWiki:HenXSocial-levels.json.
+	 */
+	public static function saveLevelConfig( User $actor, int $stepIncrement, array $rawTitles ): Status {
+		$step = max( 0, min( 50000, $stepIncrement ) );
+		$titles = self::sanitizeLevelTitlesMap( $rawTitles );
+		if ( !$titles ) {
+			return Status::newFatal( 'henxsocial-admin-levels-empty' );
+		}
+
+		$payload = json_encode( [
+			'step_increment' => $step,
+			'titles' => $titles,
+		], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+
+		return self::writeLevelConfigPage( $actor, (string)$payload, 'Updated HenXSocial level configuration' );
+	}
+
+	/**
+	 * Reset on-wiki level config back to built-in / LocalSettings defaults.
+	 */
+	public static function resetLevelConfig( User $actor ): Status {
+		$payload = json_encode( [ 'reset' => true ], JSON_UNESCAPED_UNICODE );
+		return self::writeLevelConfigPage( $actor, (string)$payload, 'Reset HenXSocial level configuration to defaults' );
+	}
+
+	private static function writeLevelConfigPage( User $actor, string $json, string $summary ): Status {
+		$services = MediaWikiServices::getInstance();
+		$title = Title::makeTitleSafe( NS_MEDIAWIKI, self::LEVEL_CONFIG_PAGE );
+		if ( !$title ) {
+			return Status::newFatal( 'henxsocial-error-storage-write' );
+		}
+		try {
+			$wikiPage = $services->getWikiPageFactory()->newFromTitle( $title );
+			$updater = $wikiPage->newPageUpdater( $actor );
+			$content = ContentHandler::makeContent( $json, $title );
+			$updater->setContent( SlotRecord::MAIN, $content );
+			$updater->saveRevision(
+				CommentStoreComment::newUnsavedComment( $summary ),
+				EDIT_INTERNAL | EDIT_MINOR
+			);
+			$status = $updater->getStatus();
+			self::invalidateLevelConfigCache();
+			return $status->isOK() ? Status::newGood() : Status::wrap( $status );
+		} catch ( \Throwable $e ) {
+			return Status::newFatal( 'rawmessage', $e->getMessage() );
+		}
+	}
+
+	public static function invalidateLevelConfigCache(): void {
+		self::$levelConfigMemo = null;
+		$cache = MediaWikiServices::getInstance()->getMainWANObjectCache();
+		$cache->delete( $cache->makeKey( 'henxsocial', 'level-config', 'v1' ) );
+	}
+
+	/**
+	 * Sanitize [ minLevel => title ] map (strict anti-injection, sorted ascending by minLevel).
+	 *
+	 * @param mixed $raw
+	 * @return array<int,string>
+	 */
+	private static function sanitizeLevelTitlesMap( $raw ): array {
+		if ( !is_array( $raw ) ) {
+			return [];
+		}
+		$out = [];
+		foreach ( $raw as $minLv => $label ) {
+			$lv = (int)$minLv;
+			if ( $lv < 1 || $lv > 999 ) {
+				continue;
+			}
+			$clean = preg_replace( '/[\x00-\x1F\x7F]|[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', (string)$label ) ?? '';
+			$clean = mb_substr( trim( $clean ), 0, 32, 'UTF-8' );
+			if ( $clean !== '' ) {
+				$out[$lv] = $clean;
+			}
+			if ( count( $out ) >= 50 ) {
+				break;
+			}
+		}
+		ksort( $out, SORT_NUMERIC );
+		return $out;
 	}
 
 	public function invalidateUserCache( int $userId ): void {
@@ -371,11 +567,9 @@ class ContributionService {
 			}
 		}
 
+		$lvlCfg = self::getLevelConfig();
 		if ( $level === 10 ) {
-			$config = MediaWikiServices::getInstance()->getMainConfig();
-			$stepInc = $config->has( 'HenXSocialLevelStepIncrement' )
-				? max( 0, (int)$config->get( 'HenXSocialLevelStepIncrement' ) )
-				: 300;
+			$stepInc = $lvlCfg['step_increment'];
 			$curMin = 10000;
 			$step = 5000;
 			while ( $exp >= $curMin + $step && $level < 999 ) {
@@ -389,7 +583,7 @@ class ContributionService {
 		$span = max( 1, $nextExp - $curMin );
 		$progress = min( 100, max( 0, (int)round( ( $exp - $curMin ) * 100 / $span ) ) );
 		$tier = self::resolveLevelTier( $level );
-		$title = self::resolveLevelTitle( $level );
+		$title = self::resolveLevelTitle( $level, $lvlCfg['titles'] );
 
 		return [
 			'level' => $level,
@@ -426,49 +620,17 @@ class ContributionService {
 	}
 
 	/**
-	 * Resolve level title from $wgHenXSocialLevelTitles (if configured) or localized built-in 100-level titles.
+	 * Resolve level title from active level config map (sorted descending by threshold).
+	 *
+	 * @param int $level
+	 * @param array<int,string>|null $titlesMap
 	 */
-	public static function resolveLevelTitle( int $level ): string {
-		$config = MediaWikiServices::getInstance()->getMainConfig();
-		$custom = $config->has( 'HenXSocialLevelTitles' ) ? $config->get( 'HenXSocialLevelTitles' ) : [];
-		if ( is_array( $custom ) && $custom ) {
-			$normalized = [];
-			foreach ( $custom as $minLv => $label ) {
-				$lvInt = (int)$minLv;
-				$clean = mb_substr( trim( preg_replace( '/[\x00-\x1F\x7F]+/', '', (string)$label ) ?? '' ), 0, 32, 'UTF-8' );
-				if ( $lvInt >= 1 && $clean !== '' ) {
-					$normalized[$lvInt] = $clean;
-				}
-			}
-			if ( $normalized ) {
-				krsort( $normalized, SORT_NUMERIC );
-				foreach ( $normalized as $minLv => $label ) {
-					if ( $level >= $minLv ) {
-						return $label;
-					}
-				}
-			}
-		}
-
-		$builtinKeys = [
-			100 => 'henxsocial-level-title-100',
-			75 => 'henxsocial-level-title-75',
-			50 => 'henxsocial-level-title-50',
-			25 => 'henxsocial-level-title-25',
-			10 => 'henxsocial-level-title-10',
-			9 => 'henxsocial-level-title-9',
-			8 => 'henxsocial-level-title-8',
-			7 => 'henxsocial-level-title-7',
-			6 => 'henxsocial-level-title-6',
-			5 => 'henxsocial-level-title-5',
-			4 => 'henxsocial-level-title-4',
-			3 => 'henxsocial-level-title-3',
-			2 => 'henxsocial-level-title-2',
-			1 => 'henxsocial-level-title-1',
-		];
-		foreach ( $builtinKeys as $minLv => $msgKey ) {
+	public static function resolveLevelTitle( int $level, ?array $titlesMap = null ): string {
+		$map = $titlesMap ?? self::getLevelConfig()['titles'];
+		krsort( $map, SORT_NUMERIC );
+		foreach ( $map as $minLv => $label ) {
 			if ( $level >= $minLv ) {
-				return wfMessage( $msgKey )->text();
+				return $label;
 			}
 		}
 		return wfMessage( 'henxsocial-level-title-1' )->text();

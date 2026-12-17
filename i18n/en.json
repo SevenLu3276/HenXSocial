@@ -222,5 +222,16 @@
 	"henxsocial-links-value-placeholder": "https://... or contact ID",
 	"henxsocial-links-hint": "URLs starting with https:// become clickable links; plain text shows as a static badge (max 12).",
 	"henxsocial-links-remove": "Remove",
-	"henxsocial-links-max-reached": "Maximum of 12 custom links reached."
+	"henxsocial-links-max-reached": "Maximum of 12 custom links reached.",
+	"henxsocial-admin-levels-title": "Level Curve & Titles (Lv.1–100+)",
+	"henxsocial-admin-levels-desc": "Saved directly to MediaWiki:HenXSocial-levels.json and applied site-wide immediately without editing LocalSettings.php.",
+	"henxsocial-admin-levels-step": "EXP increment per level above Lv.10 (base 5000; 0 for linear)",
+	"henxsocial-admin-levels-tiers-label": "Custom level titles (minimum level → title; visual color tiers scale automatically at Lv.1/5/10/25/50/75/100)",
+	"henxsocial-admin-levels-add": "+ Add level tier",
+	"henxsocial-admin-levels-reset": "Reset to Defaults",
+	"henxsocial-admin-levels-saved": "Level curve and titles saved and applied immediately.",
+	"henxsocial-admin-levels-reset-done": "Level configuration restored to defaults.",
+	"henxsocial-admin-levels-empty": "Please keep at least one valid level title entry.",
+	"henxsocial-admin-level-min-placeholder": "Min Lv (e.g. 10)",
+	"henxsocial-admin-level-title-placeholder": "Title (e.g. Community Legend)"
 }

@@ -892,6 +892,68 @@
 		return '<div class="hxs-links-list">' + items.join( '' ) + '</div>';
 	}
 
+	function bindLevelsEditor( editorEl ) {
+		if ( !editorEl || editorEl.dataset.hxsLevelsBound === '1' ) {
+			return;
+		}
+		editorEl.dataset.hxsLevelsBound = '1';
+		var listEl = editorEl.querySelector( '[data-hxs-levels-list]' );
+		var addBtn = editorEl.querySelector( '[data-hxs-level-add]' );
+		var maxRows = 50;
+
+		function syncState() {
+			if ( !addBtn || !listEl ) {
+				return;
+			}
+			addBtn.disabled = listEl.querySelectorAll( '[data-hxs-level-row]' ).length >= maxRows;
+		}
+
+		editorEl.addEventListener( 'click', function ( e ) {
+			if ( !listEl ) {
+				return;
+			}
+			var addTrigger = e.target && e.target.closest ? e.target.closest( '[data-hxs-level-add]' ) : null;
+			if ( addTrigger && editorEl.contains( addTrigger ) ) {
+				e.preventDefault();
+				if ( listEl.querySelectorAll( '[data-hxs-level-row]' ).length >= maxRows ) {
+					return;
+				}
+				var temp = document.createElement( 'div' );
+				temp.innerHTML = '<div class="hxs-link-edit-row" data-hxs-level-row>' +
+					'<input type="number" name="level_min[]" min="1" max="999" value="" placeholder="' + esc( mw.msg( 'henxsocial-admin-level-min-placeholder' ) ) + '">' +
+					'<input type="text" name="level_title[]" maxlength="32" value="" placeholder="' + esc( mw.msg( 'henxsocial-admin-level-title-placeholder' ) ) + '">' +
+					'<button type="button" class="hxs-btn hxs-btn-sm hxs-btn-ghost hxs-link-remove-btn" data-hxs-level-remove title="' + esc( mw.msg( 'henxsocial-links-remove' ) ) + '">&times;</button>' +
+				'</div>';
+				var newRow = temp.firstElementChild;
+				listEl.appendChild( newRow );
+				syncState();
+				var firstInp = newRow.querySelector( 'input' );
+				if ( firstInp ) {
+					firstInp.focus();
+				}
+				return;
+			}
+			var remTrigger = e.target && e.target.closest ? e.target.closest( '[data-hxs-level-remove]' ) : null;
+			if ( remTrigger && editorEl.contains( remTrigger ) ) {
+				e.preventDefault();
+				var row = remTrigger.closest( '[data-hxs-level-row]' );
+				if ( !row ) {
+					return;
+				}
+				if ( listEl.querySelectorAll( '[data-hxs-level-row]' ).length <= 1 ) {
+					row.querySelectorAll( 'input' ).forEach( function ( inp ) {
+						inp.value = '';
+					} );
+				} else {
+					row.remove();
+				}
+				syncState();
+			}
+		} );
+
+		syncState();
+	}
+
 	/* ==================== Board Tab Controller ==================== */
 	function createBoardController( root, cfg ) {
 		var container = root.querySelector( '[data-hxs-board-root]' );
@@ -1482,8 +1544,9 @@
 			return;
 		}
 
-		// Wire any inline custom-links editors (e.g. Special:HenXSocialSettings)
+		// Wire any inline custom-links & admin level editors
 		root.querySelectorAll( '[data-hxs-links-editor]' ).forEach( bindLinksEditor );
+		root.querySelectorAll( '[data-hxs-levels-editor]' ).forEach( bindLevelsEditor );
 
 		// Delegated action triggers (avatar cropper, cover cropper, inline profile edit)
 		root.addEventListener( 'click', function ( e ) {

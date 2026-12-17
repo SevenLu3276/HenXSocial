@@ -222,5 +222,16 @@
 	"henxsocial-links-value-placeholder": "https://... 或帳號/群號",
 	"henxsocial-links-hint": "以 https:// 開頭會自動顯示為可點擊外鏈，填寫帳號或群號則顯示為文字標籤（最多 12 項）。",
 	"henxsocial-links-remove": "刪除",
-	"henxsocial-links-max-reached": "最多支援新增 12 筆自訂連結。"
+	"henxsocial-links-max-reached": "最多支援新增 12 筆自訂連結。",
+	"henxsocial-admin-levels-title": "等級曲線與頭銜管理（Lv.1–100+）",
+	"henxsocial-admin-levels-desc": "無需修改 LocalSettings.php，儲存後自動寫入 MediaWiki:HenXSocial-levels.json 並全站即時生效。",
+	"henxsocial-admin-levels-step": "10 級以上每級遞增經驗（基礎 5000，設 0 為線性）",
+	"henxsocial-admin-levels-tiers-label": "各等級段自訂頭銜（依「最低等級 → 頭銜名」匹配，視覺色階依 Lv.1/5/10/25/50/75/100 自動遞增）",
+	"henxsocial-admin-levels-add": "+ 新增等級檔位",
+	"henxsocial-admin-levels-reset": "恢復預設設定",
+	"henxsocial-admin-levels-saved": "等級曲線與頭銜設定已儲存，全站即時生效。",
+	"henxsocial-admin-levels-reset-done": "已恢復預設百級頭銜與曲線設定。",
+	"henxsocial-admin-levels-empty": "請至少保留一個有效的等級頭銜檔位。",
+	"henxsocial-admin-level-min-placeholder": "最低等級（如 10）",
+	"henxsocial-admin-level-title-placeholder": "頭銜名稱（如：社群傳奇）"
 }

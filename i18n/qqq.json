@@ -222,5 +222,16 @@
 	"henxsocial-links-value-placeholder": "Input placeholder for a custom link URL or contact handle.",
 	"henxsocial-links-hint": "Helper note below the custom social links editor explaining URL vs static badge behavior.",
 	"henxsocial-links-remove": "Tooltip/label for the button that removes a custom link row.",
-	"henxsocial-links-max-reached": "Toast message shown when trying to add more than the maximum allowed custom links."
+	"henxsocial-links-max-reached": "Toast message shown when trying to add more than the maximum allowed custom links.",
+	"henxsocial-admin-levels-title": "Card heading for the level progression and titles admin section on Special:HenXSocialBadges.",
+	"henxsocial-admin-levels-desc": "Helper text explaining that level config is stored on-wiki in MediaWiki:HenXSocial-levels.json.",
+	"henxsocial-admin-levels-step": "Form label for the post-Lv.10 EXP step increment input.",
+	"henxsocial-admin-levels-tiers-label": "Form label for the dynamic custom level titles list.",
+	"henxsocial-admin-levels-add": "Button label to append a new custom level tier row.",
+	"henxsocial-admin-levels-reset": "Button label to restore built-in default level titles and curve.",
+	"henxsocial-admin-levels-saved": "Success notice after saving on-wiki level configuration.",
+	"henxsocial-admin-levels-reset-done": "Success notice after resetting level configuration to defaults.",
+	"henxsocial-admin-levels-empty": "Error message when attempting to save an empty level titles list.",
+	"henxsocial-admin-level-min-placeholder": "Input placeholder for minimum level threshold in admin editor.",
+	"henxsocial-admin-level-title-placeholder": "Input placeholder for level title text in admin editor."
 }

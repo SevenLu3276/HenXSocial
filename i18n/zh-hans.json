@@ -222,5 +222,16 @@
 	"henxsocial-links-value-placeholder": "https://... 或账号/群号",
 	"henxsocial-links-hint": "以 https:// 开头自动显示为可点击外链，填写账号或群号则显示为文本标签（最多 12 项）。",
 	"henxsocial-links-remove": "删除",
-	"henxsocial-links-max-reached": "最多支持添加 12 条自定义链接。"
+	"henxsocial-links-max-reached": "最多支持添加 12 条自定义链接。",
+	"henxsocial-admin-levels-title": "等级曲线与头衔管理（Lv.1–100+）",
+	"henxsocial-admin-levels-desc": "无需修改 LocalSettings.php，保存后自动写入 MediaWiki:HenXSocial-levels.json 并全站即时生效。",
+	"henxsocial-admin-levels-step": "10 级以上每级递增经验（基础 5000，设 0 为线性）",
+	"henxsocial-admin-levels-tiers-label": "各等级段自定义头衔（按「最低等级 → 头衔名」匹配，视觉色阶按 Lv.1/5/10/25/50/75/100 自动递增）",
+	"henxsocial-admin-levels-add": "+ 添加等级档位",
+	"henxsocial-admin-levels-reset": "恢复默认配置",
+	"henxsocial-admin-levels-saved": "等级曲线与头衔配置已保存，全站已即时生效。",
+	"henxsocial-admin-levels-reset-done": "已恢复默认百级头衔与曲线配置。",
+	"henxsocial-admin-levels-empty": "请至少保留一个有效的等级头衔档位。",
+	"henxsocial-admin-level-min-placeholder": "最低等级（如 10）",
+	"henxsocial-admin-level-title-placeholder": "头衔名称（如：社区传奇）"
 }
