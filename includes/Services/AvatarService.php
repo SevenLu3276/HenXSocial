@@ -167,7 +167,7 @@ class AvatarService {
 
 				$tmpPath = $this->makeTempPath( "hxs_av_{$userId}_{$key}", $ext );
 				$tmpFiles[] = $tmpPath;
-				$ok = $useWebp ? @imagewebp( $dstImg, $tmpPath, 88 ) : @imagepng( $dstImg, $tmpPath, 6 );
+				$ok = $useWebp ? @imagewebp( $dstImg, $tmpPath, 92 ) : @imagepng( $dstImg, $tmpPath, 6 );
 
 				if ( !$ok && $useWebp ) {
 					$useWebp = false;
@@ -252,7 +252,7 @@ class AvatarService {
 	}
 
 	/**
-	 * Save a custom wide cover banner (1200x300) via FileBackend.
+	 * Save a custom wide cover banner (up to 2400x600 2K Retina) via FileBackend.
 	 */
 	public function saveCoverFromBytes( User $targetUser, string $bytes ): Status {
 		$userId = $targetUser->getId();
@@ -260,7 +260,7 @@ class AvatarService {
 			return Status::newFatal( 'henxsocial-user-not-found' );
 		}
 
-		$maxBytes = max( 8388608, (int)$this->config->get( 'HenXSocialAvatarMaxBytes' ) );
+		$maxBytes = max( 12582912, (int)$this->config->get( 'HenXSocialAvatarMaxBytes' ) );
 		if ( strlen( $bytes ) === 0 ) {
 			return Status::newFatal( 'henxsocial-error-image-empty' );
 		}
@@ -282,8 +282,8 @@ class AvatarService {
 		if ( !in_array( $info[2], $allowedTypes, true ) ) {
 			return Status::newFatal( 'henxsocial-error-image-format' );
 		}
-		if ( $origW > 6000 || $origH > 6000 ) {
-			return Status::newFatal( 'henxsocial-error-image-dimensions', 6000 );
+		if ( $origW > 8000 || $origH > 8000 ) {
+			return Status::newFatal( 'henxsocial-error-image-dimensions', 8000 );
 		}
 
 		$srcImg = @imagecreatefromstring( $bytes );
@@ -293,8 +293,8 @@ class AvatarService {
 
 		$this->coverBackend->deleteMatching( '/^c' . $userId . '_\d+\.(webp|png|jpg|jpeg)$/i' );
 
-		$targetW = 1200;
-		$targetH = 300;
+		$targetW = 2400;
+		$targetH = 600;
 		$targetRatio = $targetW / $targetH;
 		$origRatio = $origW / $origH;
 
@@ -315,7 +315,11 @@ class AvatarService {
 		$dstImg = imagecreatetruecolor( $dstW, $dstH );
 		imagealphablending( $dstImg, false );
 		imagesavealpha( $dstImg, true );
-		imagecopyresampled( $dstImg, $srcImg, 0, 0, $srcX, $srcY, $dstW, $dstH, $cropW, $cropH );
+		if ( $srcX === 0 && $srcY === 0 && $cropW === $dstW && $cropH === $dstH ) {
+			imagecopy( $dstImg, $srcImg, 0, 0, 0, 0, $dstW, $dstH );
+		} else {
+			imagecopyresampled( $dstImg, $srcImg, 0, 0, $srcX, $srcY, $dstW, $dstH, $cropW, $cropH );
+		}
 
 		$useWebp = $this->supportsWebp();
 		$ext = $useWebp ? 'webp' : 'png';
@@ -325,7 +329,7 @@ class AvatarService {
 		try {
 			$tmpPath = $this->makeTempPath( "hxs_cv_{$userId}", $ext );
 			$tmpFiles[] = $tmpPath;
-			$ok = $useWebp ? @imagewebp( $dstImg, $tmpPath, 88 ) : @imagepng( $dstImg, $tmpPath, 6 );
+			$ok = $useWebp ? @imagewebp( $dstImg, $tmpPath, 94 ) : @imagepng( $dstImg, $tmpPath, 6 );
 
 			if ( !$ok && $useWebp ) {
 				$ext = 'png';

@@ -257,6 +257,8 @@
 			outCanvas.width = 512;
 			outCanvas.height = 512;
 			var octx = outCanvas.getContext( '2d' );
+			octx.imageSmoothingEnabled = true;
+			octx.imageSmoothingQuality = 'high';
 			var ratio = 512 / 260;
 			var drawW = ( img.naturalWidth || 260 ) * minScale * scale * ratio;
 			var drawH = ( img.naturalHeight || 260 ) * minScale * scale * ratio;
@@ -266,9 +268,12 @@
 
 			var dataUrl;
 			try {
-				dataUrl = outCanvas.toDataURL( 'image/webp', 0.9 );
-				if ( !dataUrl.startsWith( 'data:image/webp' ) ) {
-					dataUrl = outCanvas.toDataURL( 'image/png' );
+				dataUrl = outCanvas.toDataURL( 'image/png' );
+				if ( dataUrl.length > 900000 ) {
+					var avWebp = outCanvas.toDataURL( 'image/webp', 0.96 );
+					if ( avWebp.startsWith( 'data:image/webp' ) ) {
+						dataUrl = avWebp;
+					}
 				}
 			} catch ( err ) {
 				errBox.textContent = mw.msg( 'henxsocial-error-cors-image' );
@@ -495,12 +500,16 @@
 			saveBtn.disabled = true;
 			errBox.classList.add( 'hxs-hidden' );
 
-			var outW = 1200;
-			var outH = 300;
+			// Adaptive 2K Retina cover export (up to 2400x600) preserving native source sharpness
+			var srcCropW = Math.round( CW / ( minScale * scale ) );
+			var outW = Math.min( 2400, Math.max( 1200, srcCropW ) );
+			var outH = Math.round( outW / 4 );
 			var outCanvas = document.createElement( 'canvas' );
 			outCanvas.width = outW;
 			outCanvas.height = outH;
 			var octx = outCanvas.getContext( '2d' );
+			octx.imageSmoothingEnabled = true;
+			octx.imageSmoothingQuality = 'high';
 			var ratio = outW / CW;
 			var drawW = img.naturalWidth * minScale * scale * ratio;
 			var drawH = img.naturalHeight * minScale * scale * ratio;
@@ -508,9 +517,13 @@
 			var dy = ( outH - drawH ) / 2 + offsetY * ratio;
 			octx.drawImage( img, dx, dy, drawW, drawH );
 
-			var dataUrl = outCanvas.toDataURL( 'image/webp', 0.9 );
-			if ( !dataUrl.startsWith( 'data:image/webp' ) ) {
-				dataUrl = outCanvas.toDataURL( 'image/png' );
+			// Prefer lossless PNG when compact to prevent double-lossy WebP compression
+			var dataUrl = outCanvas.toDataURL( 'image/png' );
+			if ( dataUrl.length > 1800000 ) {
+				var cvWebp = outCanvas.toDataURL( 'image/webp', 0.97 );
+				if ( cvWebp.startsWith( 'data:image/webp' ) ) {
+					dataUrl = cvWebp;
+				}
 			}
 
 			createApi().postWithToken( 'csrf', {
