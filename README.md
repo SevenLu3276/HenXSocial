@@ -35,7 +35,7 @@ A modern, lightweight, **5-in-1 social extension for MediaWiki (>= 1.43)** desig
 
 1. Clone or copy this repository into `extensions/HenXSocial`:
    ```bash
-   git clone https://github.com/<your-username>/HenXSocial.git extensions/HenXSocial
+   git clone https://github.com/SevenLu3276/HenXSocial.git extensions/HenXSocial
    ```
 2. Load the extension in `LocalSettings.php`:
    ```php
