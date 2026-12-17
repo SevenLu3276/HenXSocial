@@ -1543,9 +1543,9 @@ html.hx-low-motion .hxs-modal-backdrop * {
 	width: 100%;
 	box-sizing: border-box;
 	padding: 9px 12px;
-	border-radius: 10px;
+	border-radius: 11px;
 	border: 1px solid var(--hxs-border);
-	background: var(--hxs-surface);
+	background: var(--hxs-surface-2);
 	color: var(--hxs-text);
 	font-size: 13.5px;
 	outline: none;
@@ -1554,7 +1554,7 @@ html.hx-low-motion .hxs-modal-backdrop * {
 
 .hxs-link-edit-row input:focus {
 	border-color: var(--hxs-accent);
-	box-shadow: 0 0 0 3px var(--hxs-accent-soft);
+	box-shadow: 0 0 0 3px rgba(var(--hxs-accent-rgb), 0.15);
 }
 
 .hxs-link-remove-btn {
