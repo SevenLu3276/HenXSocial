@@ -69,14 +69,38 @@
 		}
 	}
 
+	function isSafeHttpUrl( url ) {
+		if ( typeof url !== 'string' || !url || /[\s\x00-\x1F\x7F<>"'`\\]/.test( url ) ) {
+			return false;
+		}
+		try {
+			var parsed = new URL( url );
+			return ( parsed.protocol === 'http:' || parsed.protocol === 'https:' ) && !!parsed.hostname;
+		} catch ( e ) {
+			return false;
+		}
+	}
+
+	function safeCssUrl( url ) {
+		if ( typeof url !== 'string' || !url ) {
+			return '';
+		}
+		var cleaned = url.replace( /[\x00-\x1F\x7F"'()\\]/g, '' ).trim();
+		if ( isSafeHttpUrl( cleaned ) || /^\/(?!\/)[a-zA-Z0-9._/\-?=&%]+$/.test( cleaned ) ) {
+			return cleaned;
+		}
+		return '';
+	}
+
 	function syncCoverDom( root, coverData ) {
 		if ( !coverData ) {
 			return;
 		}
 		root.querySelectorAll( '[data-hxs-cover]' ).forEach( function ( el ) {
-			if ( coverData.cover_url ) {
+			var safeUrl = safeCssUrl( coverData.cover_url || '' );
+			if ( safeUrl ) {
 				el.style.background = '';
-				el.style.backgroundImage = "url('" + coverData.cover_url + "')";
+				el.style.backgroundImage = "url('" + safeUrl + "')";
 				el.style.backgroundSize = 'cover';
 				el.style.backgroundPosition = 'center';
 			} else if ( coverData.cover_style ) {
@@ -600,8 +624,9 @@
 		var linksRowsHtml = existingLinks.map( function ( lk ) {
 			return buildLinkEditorRowHtml( lk.label, lk.value, 'link_label', 'link_value' );
 		} ).join( '' );
-		var presetsHtml = ( cfg.hasCustomCover
-			? '<label class="hxs-cover-option"><input type="radio" name="cover_preset" value="__keep__" checked><span class="hxs-cover-swatch" style="background-image:url(\'' + esc( cfg.coverUrl ) + '\');background-size:cover;background-position:center;"></span><span>' + esc( mw.msg( 'henxsocial-cover-keep-custom' ) ) + '</span></label>'
+		var safeCoverThumbUrl = safeCssUrl( cfg.coverUrl || '' );
+		var presetsHtml = ( cfg.hasCustomCover && safeCoverThumbUrl
+			? '<label class="hxs-cover-option"><input type="radio" name="cover_preset" value="__keep__" checked><span class="hxs-cover-swatch" style="background-image:url(\'' + esc( safeCoverThumbUrl ) + '\');background-size:cover;background-position:center;"></span><span>' + esc( mw.msg( 'henxsocial-cover-keep-custom' ) ) + '</span></label>'
 			: ''
 		) + ( cfg.coverPresets || [] ).map( function ( pr ) {
 			var checked = ( !cfg.hasCustomCover && pr.key === p.cover_preset ) ? ' checked' : '';
@@ -859,8 +884,7 @@
 			return '';
 		}
 		var items = list.map( function ( lk ) {
-			var isUrl = /^https?:\/\/\S+$/i.test( lk.value );
-			if ( isUrl ) {
+			if ( isSafeHttpUrl( lk.value ) ) {
 				return '<a class="hxs-link-chip" href="' + esc( lk.value ) + '" target="_blank" rel="noopener noreferrer">' + esc( lk.label ) + ' ↗</a>';
 			}
 			return '<span class="hxs-link-chip hxs-link-static">' + esc( lk.label + ': ' + lk.value ) + '</span>';

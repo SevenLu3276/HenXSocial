@@ -422,7 +422,7 @@ class AchievementService {
 		$code = strtolower( preg_replace( '/[^a-zA-Z0-9_\-]/', '', trim( (string)( $data['code'] ?? '' ) ) ) );
 		$name = mb_substr( trim( (string)( $data['name'] ?? '' ) ), 0, 60, 'UTF-8' );
 		$desc = mb_substr( trim( (string)( $data['desc'] ?? '' ) ), 0, 240, 'UTF-8' );
-		$icon = mb_substr( trim( (string)( $data['icon'] ?? 'star' ) ), 0, 255, 'UTF-8' );
+		$icon = self::sanitizeIconValue( (string)( $data['icon'] ?? 'star' ) );
 		$color = trim( (string)( $data['color'] ?? '#32ABE2' ) );
 		if ( !preg_match( '/^#[0-9a-fA-F]{6}$/', $color ) ) {
 			$color = '#32ABE2';
@@ -494,10 +494,32 @@ class AchievementService {
 	}
 
 	/**
+	 * Strictly validate badge icon as a built-in SVG key, safe http(s) URL, or single-slash local path.
+	 */
+	public static function sanitizeIconValue( string $icon ): string {
+		$icon = mb_substr( trim( preg_replace( '/[\x00-\x1F\x7F]+/', '', $icon ) ?? '' ), 0, 255, 'UTF-8' );
+		if ( $icon === '' ) {
+			return 'star';
+		}
+		$builtinKeys = [ 'star', 'feather', 'flame', 'crown', 'shield', 'sparkles', 'compass', 'book', 'heart', 'trophy', 'bolt', 'gem' ];
+		if ( in_array( $icon, $builtinKeys, true ) ) {
+			return $icon;
+		}
+		if ( ProfileService::isHttpUrl( $icon ) ) {
+			return $icon;
+		}
+		if ( preg_match( '/^\/(?!\/)[a-zA-Z0-9._\/\-]+$/', $icon ) && !str_contains( $icon, '..' ) ) {
+			return $icon;
+		}
+		return 'star';
+	}
+
+	/**
 	 * Render crisp built-in SVG icon or image tag for a badge.
 	 */
 	public static function renderBadgeIconHtml( string $icon, string $color = '#32ABE2' ): string {
-		if ( str_starts_with( $icon, 'https://' ) || str_starts_with( $icon, 'http://' ) || str_starts_with( $icon, '/' ) ) {
+		$icon = self::sanitizeIconValue( $icon );
+		if ( ProfileService::isHttpUrl( $icon ) || str_starts_with( $icon, '/' ) ) {
 			$safeSrc = htmlspecialchars( $icon, ENT_QUOTES );
 			return "<img src=\"{$safeSrc}\" alt=\"\" class=\"hxs-badge-img\" loading=\"lazy\">";
 		}

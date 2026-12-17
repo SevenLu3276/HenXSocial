@@ -157,8 +157,9 @@ class ProfileService {
 		$cover = isset( $input['cover_preset'] ) ? trim( (string)$input['cover_preset'] ) : $current['cover_preset'];
 		if ( $cover === '' || $cover === '__keep__' ) {
 			$cover = $current['cover_preset'];
-		} elseif ( !str_starts_with( $cover, 'custom:' ) && !isset( self::COVER_PRESETS[$cover] ) ) {
-			$cover = 'aurora';
+		} elseif ( !isset( self::COVER_PRESETS[$cover] ) ) {
+			// Custom uploaded covers ('custom:...') may only be set via AvatarService::saveCoverFromBytes()
+			$cover = $current['cover_preset'];
 		}
 
 		$boardEnabled = isset( $input['board_enabled'] )
@@ -613,21 +614,25 @@ class ProfileService {
 			if ( !is_array( $item ) ) {
 				continue;
 			}
-			$label = mb_substr( trim( (string)( $item['label'] ?? '' ) ), 0, 24, 'UTF-8' );
-			$rawVal = trim( (string)( $item['value'] ?? $item['url'] ?? '' ) );
+			// Strip control chars and bidi spoofing overrides BEFORE any scheme/URL validation
+			$rawLabel = preg_replace( '/[\x00-\x1F\x7F]|[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', (string)( $item['label'] ?? '' ) ) ?? '';
+			$label = mb_substr( trim( $rawLabel ), 0, 24, 'UTF-8' );
+			$rawVal = preg_replace( '/[\x00-\x1F\x7F]|[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', (string)( $item['value'] ?? $item['url'] ?? '' ) ) ?? '';
+			$rawVal = trim( $rawVal );
 			if ( $rawVal === '' ) {
 				continue;
 			}
-			if ( preg_match( '/^(javascript|vbscript|data|file):/i', $rawVal ) ) {
+			$compactSchemeCheck = preg_replace( '/\s+/', '', $rawVal ) ?? $rawVal;
+			if ( preg_match( '/^(javascript|vbscript|data|file|blob|about):/i', $compactSchemeCheck ) ) {
 				continue;
 			}
 
 			if ( preg_match( '#^https?://#i', $rawVal ) ) {
 				$value = self::sanitizeHttpUrl( $rawVal );
-			} elseif ( preg_match( '#^www\.[^\s]+\.[^\s]+$#i', $rawVal ) ) {
+			} elseif ( preg_match( '#^www\.[^\s<>"\'`\\\\]+\.[^\s<>"\'`\\\\]+$#i', $rawVal ) ) {
 				$value = self::sanitizeHttpUrl( 'https://' . $rawVal );
 			} else {
-				$value = mb_substr( preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $rawVal ) ?? $rawVal, 0, 120, 'UTF-8' );
+				$value = mb_substr( $rawVal, 0, 120, 'UTF-8' );
 			}
 			if ( $value === '' ) {
 				continue;
@@ -647,18 +652,27 @@ class ProfileService {
 	}
 
 	public static function isHttpUrl( string $val ): bool {
-		return (bool)preg_match( '#^https?://#i', $val ) && filter_var( $val, FILTER_VALIDATE_URL ) !== false;
+		if ( $val === '' || preg_match( '/[\s\x00-\x1F\x7F<>"\'`\\\\]/', $val ) ) {
+			return false;
+		}
+		if ( !preg_match( '#^https?://#i', $val ) || filter_var( $val, FILTER_VALIDATE_URL ) === false ) {
+			return false;
+		}
+		$parts = parse_url( $val );
+		$scheme = strtolower( (string)( $parts['scheme'] ?? '' ) );
+		$host = (string)( $parts['host'] ?? '' );
+		return ( $scheme === 'http' || $scheme === 'https' ) && $host !== '';
 	}
 
 	private static function sanitizeHttpUrl( string $url ): string {
-		$url = trim( $url );
+		$url = trim( preg_replace( '/[\x00-\x1F\x7F]+/', '', $url ) ?? '' );
 		if ( $url === '' ) {
 			return '';
 		}
 		if ( !preg_match( '#^https?://#i', $url ) ) {
 			$url = 'https://' . ltrim( $url, '/' );
 		}
-		if ( !filter_var( $url, FILTER_VALIDATE_URL ) ) {
+		if ( !self::isHttpUrl( $url ) ) {
 			return '';
 		}
 		return mb_substr( $url, 0, 300, 'UTF-8' );
