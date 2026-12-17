@@ -1,0 +1,41 @@
+name: HenXSocial CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: gd, mbstring, json
+
+      - name: PHP Syntax Lint
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Validate JSON files
+        run: |
+          for f in extension.json composer.json i18n/*.json; do
+            php -r 'json_decode(file_get_contents($argv[1]), false, 512, JSON_THROW_ON_ERROR);' "$f"
+            echo "OK $f"
+          done
+
+      - name: Setup Node.js & Check JS Syntax
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --check resources/scripts/henxsocial.js
+
+      - name: Composer Validate & PHPCS
+        run: |
+          composer validate --strict
+          composer install --no-interaction --no-progress
+          composer test

@@ -1,0 +1,222 @@
+{
+	"name": "HenXSocial",
+	"version": "1.1.0",
+	"author": [
+		"SevenLu"
+	],
+	"url": "https://www.mediawiki.org/wiki/Extension:HenXSocial",
+	"descriptionmsg": "henxsocial-desc",
+	"license-name": "GPL-2.0-or-later",
+	"type": "other",
+	"requires": {
+		"MediaWiki": ">= 1.43.0"
+	},
+	"AutoloadNamespaces": {
+		"HenXSocial\\": "includes/"
+	},
+	"AutoloadClasses": {
+		"wAvatar": "includes/Compat/wAvatar.php"
+	},
+	"AvailableRights": [
+		"henxsocial-manage",
+		"henxsocial-moderate"
+	],
+	"GroupPermissions": {
+		"sysop": {
+			"henxsocial-manage": true,
+			"henxsocial-moderate": true
+		}
+	},
+	"DefaultUserOptions": {
+		"echo-subscriptions-web-henxsocial": true,
+		"echo-subscriptions-email-henxsocial": false
+	},
+	"SpecialPages": {
+		"HenXSocialSettings": "HenXSocial\\Specials\\SpecialHenXSocialSettings",
+		"HenXSocialBadges": "HenXSocial\\Specials\\SpecialHenXSocialBadges",
+		"HenXSocialLeaderboard": "HenXSocial\\Specials\\SpecialHenXSocialLeaderboard"
+	},
+	"APIModules": {
+		"henxsocial-avatar": "HenXSocial\\Api\\ApiHenXSocialAvatar",
+		"henxsocial-profile": "HenXSocial\\Api\\ApiHenXSocialProfile",
+		"henxsocial-board": "HenXSocial\\Api\\ApiHenXSocialBoard",
+		"henxsocial-achievements": "HenXSocial\\Api\\ApiHenXSocialAchievements",
+		"henxsocial-contributions": "HenXSocial\\Api\\ApiHenXSocialContributions"
+	},
+	"MessagesDirs": {
+		"HenXSocial": [
+			"i18n"
+		]
+	},
+	"ExtensionMessagesFiles": {
+		"HenXSocialAlias": "HenXSocial.i18n.alias.php",
+		"HenXSocialMagic": "HenXSocial.i18n.magic.php"
+	},
+	"Hooks": {
+		"ArticleFromTitle": "main",
+		"TitleIsAlwaysKnown": "main",
+		"OutputPageBodyAttributes": "main",
+		"BeforePageDisplay": "main",
+		"LoadExtensionSchemaUpdates": "main",
+		"PageSaveComplete": "main",
+		"ParserFirstCallInit": "main",
+		"SoftwareInfo": "main",
+		"EditFormPreloadText": "HenXSocial\\Hooks::onEditFormPreloadText",
+		"BeforeCreateEchoEvent": "HenXSocial\\Hooks::onBeforeCreateEchoEvent",
+		"EchoGetBundleRules": "HenXSocial\\Hooks::onEchoGetBundleRules"
+	},
+	"HookHandlers": {
+		"main": {
+			"class": "HenXSocial\\Hooks"
+		}
+	},
+	"config": {
+		"HenXSocialFileBackend": {
+			"value": "",
+			"description": "Optional dedicated MediaWiki FileBackend name. Leave empty (recommended) to automatically use MediaWiki's LocalRepo 'public' zone (works out of the box with FSFileBackend, img_auth.php, and Swift/S3 wiki farms such as Miraheze)."
+		},
+		"HenXSocialAvatarMaxBytes": {
+			"value": 5242880,
+			"description": "Maximum allowed uploaded avatar size in bytes (default 5 MB)."
+		},
+		"HenXSocialAvatarSizes": {
+			"value": {
+				"l": 512,
+				"m": 256,
+				"s": 128
+			},
+			"description": "Generated square avatar sizes in pixels (keys: l, m, s)."
+		},
+		"HenXSocialAvatarDir": {
+			"value": "",
+			"description": "Optional custom absolute filesystem directory for avatars when using local FSFileBackend."
+		},
+		"HenXSocialAvatarUrlPath": {
+			"value": "",
+			"description": "Optional custom public URL base for avatars."
+		},
+		"HenXSocialBoardMaxLength": {
+			"value": 1000,
+			"description": "Maximum character length of a single user board message or reply."
+		},
+		"HenXSocialBoardCooldownSeconds": {
+			"value": 10,
+			"description": "Minimum cooldown seconds between board messages for non-moderators."
+		},
+		"HenXSocialMaxPinnedBadges": {
+			"value": 5,
+			"description": "Maximum number of achievement badges a user can pin to their profile header."
+		},
+		"HenXSocialBoardPageSize": {
+			"value": 15,
+			"description": "Default top-level messages per page on user message boards."
+		}
+	},
+	"ResourceFileModulePaths": {
+		"localBasePath": "",
+		"remoteExtPath": "HenXSocial"
+	},
+	"ResourceModules": {
+		"ext.henxsocial.styles": {
+			"styles": [
+				"resources/styles/henxsocial.css"
+			]
+		},
+		"ext.henxsocial.scripts": {
+			"scripts": [
+				"resources/scripts/henxsocial.js"
+			],
+			"dependencies": [
+				"jquery",
+				"mediawiki.api",
+				"mediawiki.util"
+			],
+			"messages": [
+				"henxsocial-tab-overview",
+				"henxsocial-tab-board",
+				"henxsocial-tab-achievements",
+				"henxsocial-tab-contributions",
+				"henxsocial-loading",
+				"henxsocial-error-network",
+				"henxsocial-error-cors-image",
+				"henxsocial-bio-empty",
+				"henxsocial-diff-label",
+				"henxsocial-new-page-tag",
+				"henxsocial-cover-keep-custom",
+				"henxsocial-cover-modal-title",
+				"henxsocial-cover-choose",
+				"henxsocial-cover-save",
+				"henxsocial-cover-saved",
+				"henxsocial-cover-preset-saved",
+				"henxsocial-cover-preset-hint",
+				"henxsocial-avatar-modal-title",
+				"henxsocial-avatar-choose",
+				"henxsocial-avatar-zoom",
+				"henxsocial-avatar-save",
+				"henxsocial-avatar-reset",
+				"henxsocial-avatar-saved",
+				"henxsocial-avatar-removed",
+				"henxsocial-avatar-confirm-remove",
+				"henxsocial-profile-edit-title",
+				"henxsocial-profile-saved",
+				"henxsocial-field-nickname",
+				"henxsocial-field-title",
+				"henxsocial-field-location",
+				"henxsocial-field-bio",
+				"henxsocial-field-cover",
+				"henxsocial-field-board-enabled",
+				"henxsocial-field-link-website",
+				"henxsocial-field-link-bilibili",
+				"henxsocial-field-link-github",
+				"henxsocial-field-link-qq",
+				"henxsocial-board-placeholder",
+				"henxsocial-board-reply-placeholder",
+				"henxsocial-board-send",
+				"henxsocial-board-reply",
+				"henxsocial-board-delete",
+				"henxsocial-board-pin",
+				"henxsocial-board-unpin",
+				"henxsocial-board-pinned",
+				"henxsocial-board-empty",
+				"henxsocial-board-posted",
+				"henxsocial-board-deleted",
+				"henxsocial-board-confirm-delete",
+				"henxsocial-board-load-more",
+				"henxsocial-board-mute-user",
+				"henxsocial-board-muted-done",
+				"henxsocial-board-login-prompt",
+				"henxsocial-board-disabled-notice",
+				"henxsocial-board-muted-notice",
+				"henxsocial-board-hint",
+				"henxsocial-badge-pinned",
+				"henxsocial-badge-unpinned",
+				"henxsocial-badge-pinned-tag",
+				"henxsocial-badge-pin-limit",
+				"henxsocial-badge-pin-hint",
+				"henxsocial-badge-synced",
+				"henxsocial-badge-sync-btn",
+				"henxsocial-badge-locked",
+				"henxsocial-badge-unlocked",
+				"henxsocial-badge-manual",
+				"henxsocial-badge-filter-all",
+				"henxsocial-badge-filter-unlocked",
+				"henxsocial-badge-filter-locked",
+				"henxsocial-contrib-heatmap-title",
+				"henxsocial-contrib-recent-title",
+				"henxsocial-contrib-heatmap-hint",
+				"henxsocial-contrib-heatmap-summary",
+				"henxsocial-contrib-less",
+				"henxsocial-contrib-more",
+				"henxsocial-contrib-month-short",
+				"henxsocial-contrib-weekday-mon",
+				"henxsocial-contrib-weekday-wed",
+				"henxsocial-contrib-weekday-fri",
+				"henxsocial-contrib-edits-on-day",
+				"henxsocial-contrib-no-edits",
+				"henxsocial-save",
+				"henxsocial-cancel"
+			]
+		}
+	},
+	"manifest_version": 2
+}
