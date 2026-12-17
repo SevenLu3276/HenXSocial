@@ -2,7 +2,7 @@
 
 # HenXSocial
 
-**面向现代 MediaWiki 的轻量级、零外部依赖五合一社交扩展 — 告别 2008 年画风的 SocialProfile。**
+**面向现代 MediaWiki（1.43+）的轻量级、零外部依赖五合一社交扩展。**
 
 [![MediaWiki](https://img.shields.io/badge/MediaWiki-1.43%2B-006699?logo=mediawiki&logoColor=white)](https://www.mediawiki.org/wiki/Extension:HenXSocial/zh)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
@@ -22,21 +22,21 @@
 
 ---
 
-## 为什么选择 HenXSocial？
+## 模块一览
 
-传统的 `SocialProfile` 停留在十多年前的界面与架构：75px 糊头像、不支持自定义头图与暗黑模式、安装繁琐、写死本地磁盘。**HenXSocial** 用一个干净的扩展全部现代化重构：
+**HenXSocial** 以零外部前端框架依赖，在一个扩展内提供统一视觉风格的高清头像、2K 头图、Wikitext 主页、楼中楼留言板、成就勋章与贡献热力图：
 
-| 核心能力 | HenXSocial | 传统 SocialProfile |
-| :--- | :---: | :---: |
-| **高清头像 + 在线拖拽裁剪** | ✅ `512 / 256 / 128px` WebP/PNG | ❌ 固定 `75px` 糊图 |
-| **2K Retina 自定义主页头图** | ✅ 最高 `2400×600` + 7 款内置渐变 | ❌ 不支持 |
-| **Wikitext 简介双向同步** | ✅ 原生 `User:` 源码互通（保留差异/历史） | ❌ 割裂且不支持 Wikitext |
-| **自由自定义社交链接** | ✅ 最多 12 项外链或联系方式标签 | ❌ 写死几个旧平台框 |
-| **365 天贡献热力图 & 榜单** | ✅ GitHub 风格交互热力图 + 多维度榜单 | ❌ 无 |
-| **暗黑模式 & 多皮肤兼容** | ✅ Vector 2022 / Citizen / Minerva / HenXSkin | ❌ 样式错乱 |
-| **Wiki 农场 / 云存储 (`FileBackend`)** | ✅ 本地磁盘、Swift、S3、`img_auth.php`、Miraheze | ❌ 仅限本地磁盘 |
-| **服务端内容审核 / AI 鉴黄钩子** | ✅ `HenXSocialBeforeContentSave` 钩子 | ❌ 无 |
-| **零外部前端框架依赖** | ✅ 纯原生 JS & CSS，极速加载 | ⚠️ 历史包袱重 |
+| 模块 / 特性 | 核心能力 |
+| :--- | :--- |
+| **高清头像 + 在线裁剪** | `512 / 256 / 128px` WebP/PNG + HTML5 Canvas 拖拽/缩放/触屏裁剪 + 极简线条默认人像 SVG |
+| **2K Retina 自定义头图** | 自适应最高 `2400×600`（4:1）单次高画质编码 + 7 款内置渐变背景 |
+| **Wikitext 个人主页** | 与原生 `User:` 源码双向同步；完整保留用户子页面与 `?diff=` / `?oldid=` / `?action=history` 视图 |
+| **自由自定义社交链接** | 支持动态增删最多 12 项外链或联系方式静态标签 |
+| **楼中楼双层留言板** | 二级回复、置顶、软删除、拉黑列表、发言冷却、可选 Echo 通知与服务端审核钩子 |
+| **成就与勋章系统** | 内置 12 枚多语言里程碑勋章 + `Special:HenXSocialBadges` 管理后台 + 主页展示最多 5 枚 |
+| **365 天贡献热力图 & 榜单** | GitHub 风格交互热力图 + 多周期 `Special:HenXSocialLeaderboard`（直查 `revision`/`actor` 表） |
+| **暗黑模式 & 多皮肤适配** | 原生适配 Vector 2022、Citizen、MinervaNeue 及自定义皮肤的亮/暗主题 |
+| **Wiki 农场友好 (`FileBackend`)** | 默认复用 `LocalRepo` 的 `public` 区，单机、Swift/S3 农场（如 Miraheze）与 `img_auth.php` 均开箱即用 |
 
 ---
 
@@ -124,9 +124,9 @@ public static function onHenXSocialBeforeContentSave(
 </details>
 
 <details>
-<summary><strong>🚚 从旧版 SocialProfile 一键迁移</strong></summary>
+<summary><strong>🚚 从 SocialProfile 迁移数据</strong></summary>
 
-内置命令行迁移脚本，可迁移旧版头像、基础资料、公开留言板（出于隐私保护自动跳过私信）及系统礼物：
+内置命令行迁移脚本，可导入已有的 SocialProfile 头像、基础资料、公开留言板（出于隐私保护自动跳过私信）及系统礼物：
 
 ```bash
 php maintenance/run.php HenXSocial:migrateFromSocialProfile --dry-run

@@ -2,7 +2,7 @@
 
 # HenXSocial
 
-**A modern, zero-dependency, 5-in-1 social extension for MediaWiki — built to replace legacy SocialProfile.**
+**A modern, lightweight, zero-dependency 5-in-1 social extension for MediaWiki (1.43+).**
 
 [![MediaWiki](https://img.shields.io/badge/MediaWiki-1.43%2B-006699?logo=mediawiki&logoColor=white)](https://www.mediawiki.org/wiki/Extension:HenXSocial)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
@@ -22,21 +22,21 @@
 
 ---
 
-## Why HenXSocial?
+## At a Glance
 
-Legacy `SocialProfile` was designed in 2008 and carries heavy UI, multi-module setup, 75px blurry avatars, and local-disk assumptions. **HenXSocial** brings MediaWiki user pages into the modern web in a single lightweight extension:
+**HenXSocial** brings avatars, 2K cover banners, Wikitext user profiles, threaded boards, achievement badges, and contribution heatmaps together in one lightweight extension with zero external JS frameworks:
 
-| Capability | HenXSocial | Legacy SocialProfile |
-| :--- | :---: | :---: |
-| **HD Avatars + Built-in Canvas Cropper** | ✅ `512 / 256 / 128px` WebP/PNG + drag/zoom | ❌ `75px` fixed uploads |
-| **2K Retina Custom Cover Banners** | ✅ Up to `2400×600` + 7 gradient presets | ❌ Not supported |
-| **Wikitext Bio Bidirectional Sync** | ✅ Native `User:` sync (`diff`/`oldid` preserved) | ❌ Separate plain-text fields |
-| **Custom Social Links & Contacts** | ✅ Up to 12 freeform URLs or contact badges | ❌ Hardcoded legacy fields |
-| **365-Day Contribution Heatmap** | ✅ GitHub-style SVG heatmap + leaderboard | ❌ Not included |
-| **Dark Mode & Multi-Skin Ready** | ✅ Vector 2022, Citizen, MinervaNeue, HenXSkin | ❌ Legacy table styling |
-| **Wiki Farm / Cloud Storage (`FileBackend`)** | ✅ Local, Swift, S3, `img_auth.php`, Miraheze | ❌ Local filesystem only |
-| **Server-Side Moderation / AI Audit Hook** | ✅ `HenXSocialBeforeContentSave` hook | ❌ Not built in |
-| **Zero External JS Frameworks** | ✅ Pure vanilla JS & CSS (~0 external deps) | ⚠️ Heavy legacy scripts |
+| Module / Aspect | Highlights |
+| :--- | :--- |
+| **HD Avatars & Canvas Cropper** | `512 / 256 / 128px` WebP/PNG + drag/zoom/touch HTML5 Canvas cropper + minimalist SVG default avatars |
+| **2K Retina Cover Banners** | Up to `2400×600` (4:1) custom cropped banners + 7 built-in gradient presets |
+| **Wikitext User Profiles** | Bidirectional sync with native `User:` wikitext; preserves subpages and `?diff=` / `?oldid=` / `?action=history` |
+| **Custom Social Links** | Dynamic editor for up to 12 custom URLs or static contact/handle badges |
+| **Threaded Message Board** | 2-level replies, pinning, soft-delete, mute list, cooldowns, optional Echo notifications & moderation hook |
+| **Achievements & Badges** | 12 localized built-in milestones + `Special:HenXSocialBadges` admin manager + up to 5 pinned header badges |
+| **365-Day Contribution Heatmap** | GitHub-style interactive heatmap + multi-period `Special:HenXSocialLeaderboard` queried directly from `revision`/`actor` |
+| **Multi-Skin & Dark Mode** | Native light/dark styling across Vector 2022, Citizen, MinervaNeue, and custom skins |
+| **Wiki Farm Ready (`FileBackend`)** | Delegates to `LocalRepo`'s `public` zone out of the box (local FS, Swift, S3, `img_auth.php`, Miraheze) |
 
 ---
 
@@ -126,9 +126,9 @@ public static function onHenXSocialBeforeContentSave(
 </details>
 
 <details>
-<summary><strong>🚚 Migrating from Legacy SocialProfile</strong></summary>
+<summary><strong>🚚 Migrating from SocialProfile</strong></summary>
 
-A CLI maintenance script is included to migrate legacy avatars, profiles, public board messages (private DMs are skipped for privacy), and system gifts:
+A CLI maintenance script is included to import existing avatars, profiles, public board messages (private messages are skipped for privacy), and system gifts from SocialProfile:
 
 ```bash
 php maintenance/run.php HenXSocial:migrateFromSocialProfile --dry-run
