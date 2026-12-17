@@ -218,15 +218,17 @@ class ContributionService {
 		$limit = max( 1, min( 100, $limit ) );
 		$services = MediaWikiServices::getInstance();
 		$cache = $services->getMainWANObjectCache();
-		$key = $cache->makeKey( 'henxsocial', 'leaderboard', 'v2', $period, $limit );
+		$key = $cache->makeKey( 'henxsocial', 'leaderboard', 'v3', $period, $limit );
+		$fetchLimit = min( 120, $limit + 10 );
 
 		$rows = $cache->getWithSetCallback(
 			$key,
 			300,
-			function () use ( $period, $limit, $services ) {
+			function () use ( $period, $limit, $fetchLimit, $services ) {
 				$dbr = $services->getConnectionProvider()->getReplicaDatabase();
 				$avatarService = new AvatarService();
 				$profileService = new ProfileService();
+				$userFactory = $services->getUserFactory();
 				$rowsData = [];
 
 				if ( $period === 'all' ) {
@@ -235,7 +237,7 @@ class ContributionService {
 						->from( 'user' )
 						->where( $dbr->expr( 'user_editcount', '>', 0 ) )
 						->orderBy( 'user_editcount', 'DESC' )
-						->limit( $limit )
+						->limit( $fetchLimit )
 						->caller( __METHOD__ )
 						->fetchResultSet();
 
@@ -306,17 +308,19 @@ class ContributionService {
 				$list = [];
 				$rank = 1;
 				foreach ( $rowsData as $item ) {
+					if ( count( $list ) >= $limit ) {
+						break;
+					}
 					$uid = $item['user_id'];
 					$uName = $item['user_name'];
+					$uObj = $userFactory->newFromId( $uid );
+					if ( !$uObj->isRegistered() || $uObj->isSystemUser() ) {
+						continue;
+					}
 					$prof = $profileService->getProfile( $uid );
-					$badgeCnt = $item['badges'] ?? (int)$dbr->newSelectQueryBuilder()
-						->select( 'COUNT(*)' )
-						->from( 'henx_social_user_badges' )
-						->where( [ 'hsub_user_id' => $uid ] )
-						->caller( __METHOD__ )
-						->fetchField();
-
-					$exp = $item['edits'] * 10 + $badgeCnt * 50;
+					$summary = $this->getSummary( $uObj );
+					$badgeCnt = $item['badges'] ?? (int)$summary['badge_count'];
+					$exp = (int)$summary['exp'];
 					$lv = self::calculateLevel( $exp );
 
 					$list[] = [
