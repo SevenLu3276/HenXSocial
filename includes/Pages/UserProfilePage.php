@@ -23,6 +23,15 @@ class UserProfilePage extends Article {
 
 	public function view(): void {
 		$context = $this->getContext();
+		$request = $context->getRequest();
+		if (
+			$request->getRawVal( 'diff' ) !== null
+			|| $request->getRawVal( 'oldid' ) !== null
+			|| $request->getRawVal( 'direction' ) !== null
+		) {
+			parent::view();
+			return;
+		}
 		$out = $context->getOutput();
 		$title = $this->getTitle();
 		$viewer = $context->getUser();

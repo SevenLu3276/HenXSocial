@@ -43,8 +43,14 @@ class Hooks implements
 		if ( !$title->inNamespace( NS_USER ) || $title->isSubpage() ) {
 			return;
 		}
-		$action = $context->getRequest()->getRawVal( 'action' ) ?? 'view';
-		if ( $action !== 'view' ) {
+		$request = $context->getRequest();
+		$action = $request->getRawVal( 'action' ) ?? 'view';
+		if (
+			$action !== 'view'
+			|| $request->getRawVal( 'diff' ) !== null
+			|| $request->getRawVal( 'oldid' ) !== null
+			|| $request->getRawVal( 'direction' ) !== null
+		) {
 			return;
 		}
 
@@ -85,7 +91,17 @@ class Hooks implements
 	 */
 	public function onOutputPageBodyAttributes( $out, $skin, &$bodyAttrs ): void {
 		$title = $out->getTitle();
-		if ( $title && $title->inNamespace( NS_USER ) && !$title->isSubpage() ) {
+		$request = $out->getRequest();
+		$action = $request->getRawVal( 'action' ) ?? 'view';
+		if (
+			$title
+			&& $title->inNamespace( NS_USER )
+			&& !$title->isSubpage()
+			&& $action === 'view'
+			&& $request->getRawVal( 'diff' ) === null
+			&& $request->getRawVal( 'oldid' ) === null
+			&& $request->getRawVal( 'direction' ) === null
+		) {
 			$bodyAttrs['class'] = trim( ( $bodyAttrs['class'] ?? '' ) . ' hxs-user-profile-page' );
 		}
 	}
