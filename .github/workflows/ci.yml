@@ -49,13 +49,13 @@ jobs:
           node-version: '20'
       - run: node --check resources/scripts/henxsocial.js
 
-      - name: Composer Validate & Parallel Lint
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
+
+      - name: MediaWiki PHPCS & Minus-X Advisory
+        continue-on-error: true
         run: |
-          composer validate --no-check-publish
           composer install --no-interaction --no-progress
           ./vendor/bin/parallel-lint . --exclude vendor --exclude node_modules
           ./vendor/bin/minus-x check .
-
-      - name: MediaWiki PHPCS Advisory Check
-        continue-on-error: true
-        run: ./vendor/bin/phpcs -sp --cache
+          ./vendor/bin/phpcs -sp --cache

@@ -14,7 +14,7 @@
 
 <br>
 
-<img src="docs/preview-profile-zh.jpg" alt="HenXSocial 用户主页预览" width="920">
+<img src="docs/preview-zh.jpg" alt="HenXSocial 用户主页预览" width="920">
 
 *集高清头像裁剪、2K 超清头图、Wikitext 双向同步简介、自由自定义外链、楼中楼留言板、成就勋章与 365 天贡献热力图于一体。*
 
