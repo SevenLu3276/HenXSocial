@@ -27,7 +27,7 @@ class SpecialHenXSocialLeaderboard extends SpecialPage {
 		$out->addModuleStyles( [ 'ext.henxsocial.styles' ] );
 
 		$period = (string)$req->getVal( 'period', 'all' );
-		if ( !in_array( $period, [ 'all', '30d', '7d', 'badges' ], true ) ) {
+		if ( !in_array( $period, [ 'all', 'level', '30d', '7d', 'badges' ], true ) ) {
 			$period = 'all';
 		}
 
@@ -36,6 +36,7 @@ class SpecialHenXSocialLeaderboard extends SpecialPage {
 
 		$tabs = [
 			'all' => $this->msg( 'henxsocial-leaderboard-period-all' )->text(),
+			'level' => $this->msg( 'henxsocial-leaderboard-period-level' )->text(),
 			'30d' => $this->msg( 'henxsocial-leaderboard-period-30d' )->text(),
 			'7d' => $this->msg( 'henxsocial-leaderboard-period-7d' )->text(),
 			'badges' => $this->msg( 'henxsocial-leaderboard-period-badges' )->text(),
@@ -49,6 +50,7 @@ class SpecialHenXSocialLeaderboard extends SpecialPage {
 		}
 
 		$editsUnit = htmlspecialchars( $this->msg( 'henxsocial-leaderboard-edits-unit' )->text() );
+		$pagesUnit = htmlspecialchars( $this->msg( 'henxsocial-leaderboard-pages-unit' )->text() );
 		$badgesUnit = htmlspecialchars( $this->msg( 'henxsocial-leaderboard-badges-unit' )->text() );
 		$rowsHtml = '';
 		foreach ( $list as $item ) {
@@ -63,8 +65,13 @@ class SpecialHenXSocialLeaderboard extends SpecialPage {
 					. '<div style="margin-top:3px;"><span class="hxs-pill hxs-pill-level hxs-pill-level-sm hxs-level-tier-' . (int)( $item['level_tier'] ?? 1 ) . '">Lv.' . (int)$item['level'] . ' · ' . htmlspecialchars( $item['level_title'] ) . '</span></div>'
 				. '</div>'
 				. '<div class="hxs-lb-stats">'
-					. '<span><strong>' . (int)$item['edits'] . '</strong> ' . $editsUnit . '</span>'
-					. '<span><strong>' . (int)$item['badges'] . '</strong> ' . $badgesUnit . '</span>'
+					. ( $period === 'level'
+						? '<span><strong>' . number_format( (int)( $item['exp'] ?? 0 ) ) . '</strong> EXP</span>'
+							. '<span><strong>' . (int)( $item['created_pages'] ?? 0 ) . '</strong> ' . $pagesUnit . '</span>'
+							. '<span><strong>' . (int)$item['edits'] . '</strong> ' . $editsUnit . '</span>'
+						: '<span><strong>' . (int)$item['edits'] . '</strong> ' . $editsUnit . '</span>'
+							. '<span><strong>' . (int)$item['badges'] . '</strong> ' . $badgesUnit . '</span>'
+					)
 				. '</div>'
 				. '</a>';
 		}

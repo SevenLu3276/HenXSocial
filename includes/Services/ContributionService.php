@@ -209,17 +209,17 @@ class ContributionService {
 	}
 
 	/**
-	 * Community leaderboard for all / 30d / 7d / badges.
+	 * Community leaderboard for all / level / 30d / 7d / badges.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function getLeaderboard( string $period = 'all', int $limit = 30 ): array {
-		$period = in_array( $period, [ 'all', '30d', '7d', 'badges' ], true ) ? $period : 'all';
+		$period = in_array( $period, [ 'all', 'level', '30d', '7d', 'badges' ], true ) ? $period : 'all';
 		$limit = max( 1, min( 100, $limit ) );
 		$services = MediaWikiServices::getInstance();
 		$cache = $services->getMainWANObjectCache();
 		$key = $cache->makeKey( 'henxsocial', 'leaderboard', 'v3', $period, $limit );
-		$fetchLimit = min( 120, $limit + 10 );
+		$fetchLimit = $period === 'level' ? min( 200, max( 80, $limit * 3 ) ) : min( 120, $limit + 10 );
 
 		$rows = $cache->getWithSetCallback(
 			$key,
@@ -231,7 +231,7 @@ class ContributionService {
 				$userFactory = $services->getUserFactory();
 				$rowsData = [];
 
-				if ( $period === 'all' ) {
+				if ( $period === 'all' || $period === 'level' ) {
 					$res = $dbr->newSelectQueryBuilder()
 						->select( [ 'user_id', 'user_name', 'user_editcount' ] )
 						->from( 'user' )
@@ -308,7 +308,7 @@ class ContributionService {
 				$list = [];
 				$rank = 1;
 				foreach ( $rowsData as $item ) {
-					if ( count( $list ) >= $limit ) {
+					if ( $period !== 'level' && count( $list ) >= $limit ) {
 						break;
 					}
 					$uid = $item['user_id'];
@@ -332,12 +332,23 @@ class ContributionService {
 						'avatar' => $avatarService->getAvatarUrl( $uid, 's', $uName ),
 						'url' => Title::makeTitle( NS_USER, $uName )->getLocalURL(),
 						'edits' => $item['edits'],
+						'created_pages' => (int)$summary['created_pages'],
 						'badges' => $badgeCnt,
 						'exp' => $exp,
 						'level' => $lv['level'],
 						'level_title' => $lv['title'],
 						'level_tier' => $lv['tier'],
 					];
+				}
+				if ( $period === 'level' ) {
+					usort( $list, static function ( array $a, array $b ): int {
+						return ( $b['exp'] <=> $a['exp'] ) ?: ( $b['edits'] <=> $a['edits'] );
+					} );
+					$list = array_slice( $list, 0, $limit );
+					foreach ( $list as $i => &$rowItem ) {
+						$rowItem['rank'] = $i + 1;
+					}
+					unset( $rowItem );
 				}
 				return $list;
 			}

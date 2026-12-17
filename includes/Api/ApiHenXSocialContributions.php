@@ -54,7 +54,7 @@ class ApiHenXSocialContributions extends ApiBase {
 				ParamValidator::PARAM_DEFAULT => 0,
 			],
 			'period' => [
-				ParamValidator::PARAM_TYPE => [ 'all', '30d', '7d', 'badges' ],
+				ParamValidator::PARAM_TYPE => [ 'all', 'level', '30d', '7d', 'badges' ],
 				ParamValidator::PARAM_DEFAULT => 'all',
 			],
 			'limit' => [
