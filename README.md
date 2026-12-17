@@ -11,7 +11,7 @@ A modern, lightweight, **5-in-1 social extension for MediaWiki (>= 1.43)** desig
 1. **HD Avatars & Custom Profile Covers (`FileBackend`)**
    - Zero-dependency interactive HTML5 Canvas cropper (drag + zoom + touch support).
    - Stores square `512 / 256 / 128px` avatars and `1200×300` cover banners via MediaWiki's **`LocalRepo` `public` zone / `FileBackend`** (works out of the box on Swift / S3 wiki farms like Miraheze, `img_auth.php` private wikis, and single-server `FSFileBackend` with zero extra container ACL setup).
-   - Automatic WebP encoding with PNG fallback + deterministic SVG initials avatar when default.
+   - Automatic WebP encoding with PNG fallback + minimalist line-art SVG silhouette avatar when default.
    - Collision-safe `\wAvatar` compatibility shim (`getAvatarURL`, `getAvatarImage`, `isDefault`) for skins & extensions such as `CommentStreams`, plus `{{#henxavatar:Username|m|48}}` parser function.
 2. **Modern Wikitext User Profile Pages**
    - Cleanly renders root `User:Username` pages (leaving user subpages such as `User:Username/common.css` completely untouched).

@@ -426,7 +426,7 @@ class AvatarService {
 			$u = MediaWikiServices::getInstance()->getUserFactory()->newFromId( $userId );
 			$userName = $u->getName();
 		}
-		$svgName = 'default_u' . max( 0, $userId ) . '.svg';
+		$svgName = 'default_v2_u' . max( 0, $userId ) . '.svg';
 		if ( !$this->avatarBackend->fileExists( $svgName ) ) {
 			$this->avatarBackend->storeContent( $this->buildDefaultAvatarSvg( $userId, $userName ), $svgName );
 		}
@@ -434,38 +434,58 @@ class AvatarService {
 	}
 
 	/**
-	 * Deterministic colorful SVG initials avatar markup when user hasn't uploaded one.
+	 * Minimalist line-art person silhouette SVG avatar when user hasn't uploaded one
+	 * (soft neutral slate for guests, deterministic modern gradient for registered users).
 	 */
 	public function buildDefaultAvatarSvg( int $userId, string $userName ): string {
-		$palettes = [
-			[ '#32ABE2', '#1A648C' ],
-			[ '#6366F1', '#4338CA' ],
-			[ '#0EA5E9', '#0369A1' ],
-			[ '#10B981', '#047857' ],
-			[ '#F59E0B', '#B45309' ],
-			[ '#EC4899', '#BE185D' ],
-			[ '#8B5CF6', '#6D28D9' ],
-			[ '#14B8A6', '#0F766E' ],
-		];
-		$idx = abs( crc32( $userName !== '' ? $userName : (string)$userId ) ) % count( $palettes );
-		[ $c1, $c2 ] = $palettes[$idx];
-
-		$trimmed = trim( $userName );
-		$initial = $trimmed !== '' ? mb_strtoupper( mb_substr( $trimmed, 0, 1, 'UTF-8' ), 'UTF-8' ) : '?';
-		$safeChar = htmlspecialchars( $initial, ENT_XML1 | ENT_QUOTES, 'UTF-8' );
+		if ( $userId <= 0 ) {
+			$c1 = '#F1F5F9';
+			$c2 = '#DDE5EF';
+			$fg = '#334155';
+			$strokeOp = '0.92';
+			$headTint = '0.08';
+			$tintTop = '0.10';
+		} else {
+			$palettes = [
+				[ '#38BDF8', '#0284C7' ],
+				[ '#818CF8', '#4F46E5' ],
+				[ '#32ABE2', '#1A648C' ],
+				[ '#34D399', '#059669' ],
+				[ '#FBBF24', '#D97706' ],
+				[ '#F472B6', '#DB2777' ],
+				[ '#A78BFA', '#7C3AED' ],
+				[ '#2DD4BF', '#0D9488' ],
+			];
+			$idx = abs( crc32( $userName !== '' ? $userName : (string)$userId ) ) % count( $palettes );
+			[ $c1, $c2 ] = $palettes[$idx];
+			$fg = '#FFFFFF';
+			$strokeOp = '0.96';
+			$headTint = '0.12';
+			$tintTop = '0.16';
+		}
 
 		return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'>"
-			. "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
+			. "<defs>"
+			. "<linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'>"
 			. "<stop offset='0%' stop-color='{$c1}'/><stop offset='100%' stop-color='{$c2}'/>"
-			. "</linearGradient></defs>"
-			. "<rect width='128' height='128' fill='url(#g)'/>"
-			. "<text x='50%' y='53%' dominant-baseline='central' text-anchor='middle' "
-			. "fill='#ffffff' font-family='sans-serif' "
-			. "font-size='56' font-weight='700'>{$safeChar}</text></svg>";
+			. "</linearGradient>"
+			. "<linearGradient id='sh' x1='0' y1='0' x2='0' y2='1'>"
+			. "<stop offset='0%' stop-color='{$fg}' stop-opacity='{$tintTop}'/>"
+			. "<stop offset='100%' stop-color='{$fg}' stop-opacity='0'/>"
+			. "</linearGradient>"
+			. "</defs>"
+			. "<rect width='128' height='128' fill='url(#bg)'/>"
+			. "<circle cx='64' cy='46' r='18.5' fill='{$fg}' fill-opacity='{$headTint}'/>"
+			. "<path d='M 27 104 C 29.5 85 44 75.5 64 75.5 C 84 75.5 98.5 85 101 104 Z' fill='url(#sh)'/>"
+			. "<circle cx='64' cy='46' r='18.5' fill='none' stroke='{$fg}' stroke-opacity='{$strokeOp}' stroke-width='6.6'/>"
+			. "<path d='M 27 103 C 29.5 85 44 75.5 64 75.5 C 84 75.5 98.5 85 101 103' "
+			. "fill='none' stroke='{$fg}' stroke-opacity='{$strokeOp}' stroke-width='6.6' "
+			. "stroke-linecap='round' stroke-linejoin='round'/>"
+			. "</svg>";
 	}
 
 	/**
-	 * Deterministic colorful SVG initials avatar data URI when user hasn't uploaded one.
+	 * Minimalist line-art SVG avatar data URI when user hasn't uploaded one.
 	 */
 	public function buildDefaultAvatarDataUri( int $userId, string $userName ): string {
 		return 'data:image/svg+xml;charset=UTF-8,' . rawurlencode( $this->buildDefaultAvatarSvg( $userId, $userName ) );
