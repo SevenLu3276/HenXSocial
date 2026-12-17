@@ -33,7 +33,7 @@
 | **Wikitext User Profiles** | Bidirectional sync with native `User:` wikitext; preserves subpages and `?diff=` / `?oldid=` / `?action=history` |
 | **Custom Social Links** | Dynamic editor for up to 12 custom URLs or static contact/handle badges |
 | **Threaded Message Board** | 2-level replies, pinning, soft-delete, mute list, cooldowns, optional Echo notifications & moderation hook |
-| **Achievements & Badges** | 12 localized built-in milestones + `Special:HenXSocialBadges` admin manager + up to 5 pinned header badges |
+| **Achievements, Badges & 100-Level Tiers** | 12 localized milestones + nonlinear Lv.1–100+ curve with 7 color tiers + on-wiki `Special:HenXSocialBadges` admin manager |
 | **365-Day Contribution Heatmap** | GitHub-style interactive heatmap + multi-period `Special:HenXSocialLeaderboard` queried directly from `revision`/`actor` |
 | **Multi-Skin & Dark Mode** | Native light/dark styling across Vector 2022, Citizen, MinervaNeue, and custom skins |
 | **Wiki Farm Ready (`FileBackend`)** | Delegates to `LocalRepo`'s `public` zone out of the box (local FS, Swift, S3, `img_auth.php`, Miraheze) |
@@ -51,16 +51,16 @@
 ### 2. Modern Wikitext User Profile Pages
 - Takes over root `User:Username` views while leaving user subpages (`User:Username/common.css`, sandboxes) and native `?diff=` / `?oldid=` / `?action=history` views completely untouched.
 - Bidirectional sync between the **About** card and the user's native `User:Username` wikitext source (`action=edit` preloads existing bio; saving wikitext updates the card with full MediaWiki parser output).
-- Dynamic **Custom Links & Contacts** editor supporting up to **12** user-defined items (clickable `https://` links or static handle/ID badges, strictly sanitized against XSS and protocol spoofing).
+- Dynamic **Custom Links & Contacts** editor supporting up to **12** user-defined items (clickable `https://` links or static handle/ID badges, strictly sanitized against XSS and protocol spoofing), managed cleanly alongside avatar, cover, bio, and board blocklist on `Special:HenXSocialSettings`.
 
 ### 3. Threaded 2-Level Message Board
 - Top-level posts, 2-level threaded replies, pin/unpin, soft-delete, per-user mute/blocklist, board toggle, cooldown throttling, and optional **Echo** notifications.
 - Built-in `HenXSocialBeforeContentSave` hook lets moderation or AI audit extensions inspect and reject posts/bios server-side.
 
-### 4. Achievements & Badges
-- 12 built-in localized milestone achievements (`en`, `zh-hans`, `zh-hant`, `qqq`) evaluated automatically on edits, new pages, avatar uploads, board posts, and account tenure.
-- `Special:HenXSocialBadges` admin console (`henxsocial-manage` right) to define custom auto-rule or manual event badges and grant/revoke them anytime.
-- Pin up to 5 unlocked badges right onto the profile header.
+### 4. Achievements, Badges & 100-Level Tier System
+- 12 built-in localized milestone achievements (`en`, `zh-hans`, `zh-hant`, `qqq`) evaluated automatically on edits, new pages, avatar uploads, board posts, and account tenure; pin up to 5 unlocked badges onto the profile header.
+- Smooth nonlinear **Lv.1–100+ progression curve** with **7 restrained light/dark visual color tiers** (applied to profile pills, EXP bars, and the leaderboard).
+- All-in-one `Special:HenXSocialBadges` admin console (`henxsocial-manage` right): create/grant custom badges **and** visually configure the level curve & up to 50 custom level titles on-wiki (saved to `MediaWiki:HenXSocial-levels.json` with instant site-wide effect — no `LocalSettings.php` edits required).
 
 ### 5. Contribution Analytics & Leaderboard
 - Queries MediaWiki's native `revision` and `actor` tables directly (cached via `WANObjectCache`, invalidated on `PageSaveComplete`) — zero drift.
@@ -99,8 +99,8 @@
 | `$wgHenXSocialBoardCooldownSeconds` | `10` | Minimum seconds between posts for non-moderators. |
 | `$wgHenXSocialMaxPinnedBadges` | `5` | Max showcase badges pinned on the profile header. |
 | `$wgHenXSocialBoardPageSize` | `15` | Top-level board messages per page. |
-| `$wgHenXSocialLevelTitles` | `[]` | Optional `[ minLevel => 'Title' ]` map to customize level titles (e.g. `[ 1 => 'Newcomer', 25 => 'Grandmaster', 100 => 'Apex' ]`). |
-| `$wgHenXSocialLevelStepIncrement` | `300` | Extra EXP added per level above Lv.10 for smooth nonlinear 100-level scaling (base step 5000; `0` for linear). |
+| `$wgHenXSocialLevelTitles` | `[]` | Optional `LocalSettings.php` fallback `[ minLevel => 'Title' ]` map (can also be edited visually on-wiki in `Special:HenXSocialBadges`). |
+| `$wgHenXSocialLevelStepIncrement` | `300` | Optional `LocalSettings.php` fallback for extra EXP per level above Lv.10 (also editable on-wiki in `Special:HenXSocialBadges`; `0` for linear). |
 
 ---
 

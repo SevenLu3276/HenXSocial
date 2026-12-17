@@ -33,7 +33,7 @@
 | **Wikitext 个人主页** | 与原生 `User:` 源码双向同步；完整保留用户子页面与 `?diff=` / `?oldid=` / `?action=history` 视图 |
 | **自由自定义社交链接** | 支持动态增删最多 12 项外链或联系方式静态标签 |
 | **楼中楼双层留言板** | 二级回复、置顶、软删除、拉黑列表、发言冷却、可选 Echo 通知与服务端审核钩子 |
-| **成就与勋章系统** | 内置 12 枚多语言里程碑勋章 + `Special:HenXSocialBadges` 管理后台 + 主页展示最多 5 枚 |
+| **成就勋章与百级分档体系** | 内置 12 枚多语言勋章 + 非线性 Lv.1–100+ 曲线与 7 档亮/暗色阶 + `Special:HenXSocialBadges` 在线管理后台 |
 | **365 天贡献热力图 & 榜单** | GitHub 风格交互热力图 + 多周期 `Special:HenXSocialLeaderboard`（直查 `revision`/`actor` 表） |
 | **暗黑模式 & 多皮肤适配** | 原生适配 Vector 2022、Citizen、MinervaNeue 及自定义皮肤的亮/暗主题 |
 | **Wiki 农场友好 (`FileBackend`)** | 默认复用 `LocalRepo` 的 `public` 区，单机、Swift/S3 农场（如 Miraheze）与 `img_auth.php` 均开箱即用 |
@@ -51,16 +51,16 @@
 ### 2. 现代 Wikitext 个人主页
 - 自动接管 `User:用户名` 根页面，同时完整保留用户子页面（如 `User:用户名/common.css`）及原生的 `?diff=` 差异对比、`?oldid=` 历史版本、`?action=history` 视图。
 - 个人简介与用户页原生 Wikitext 源码**双向同步**（点编辑源代码自动预填简介，保存源码自动回写并以 MediaWiki 原生解析器渲染）。
-- **动态自定义社交链接编辑器**：支持自由增删最多 **12** 项链接或联系方式（`https://` 自动识别为可点击外链，QQ/微信号/群号自动渲染为静态标签，严格防 XSS 与协议绕过）。
+- **动态自定义社交链接编辑器**：支持自由增删最多 **12** 项链接或联系方式（`https://` 自动识别为可点击外链，QQ/微信号/群号自动渲染为静态标签，严格防 XSS 与协议绕过）；主页点「编辑资料」直达一站式 `Special:HenXSocialSettings` 设置页。
 
 ### 3. 楼中楼双层留言板
 - 支持主楼留言、二级楼中楼回复、置顶/取消置顶、软删除、个人拉黑列表、关闭留言板、发言冷却限频，并可选接入 **Echo 通知**。
 - 暴露 `HenXSocialBeforeContentSave` 服务端审核钩子，可零侵入对接敏感词库或 AI 自动审核扩展。
 
-### 4. 成就与勋章系统
-- 内置 12 枚全本地化里程碑勋章（支持 `zh-hans`、`zh-hant`、`en`），在编辑、建页、换头像、留言、注册天数达标时自动解锁。
-- 提供 `Special:HenXSocialBadges` 管理员后台（`henxsocial-manage` 权限），支持新建自定义规则勋章、活动限定勋章及手动颁发/撤销。
-- 用户可在主页头部自由展示最多 5 枚已解锁勋章。
+### 4. 成就勋章与百级分档系统
+- 内置 12 枚全本地化里程碑勋章（支持 `zh-hans`、`zh-hant`、`en`），在编辑、建页、换头像、留言、注册天数达标时自动解锁；主页头部可自由展示最多 5 枚已解锁勋章。
+- 内置平滑非线性 **Lv.1–100+ 升级曲线**与 **7 档克制的亮/暗色阶**（自动联动等级胶囊、经验条与社区排行榜）。
+- 一体化 `Special:HenXSocialBadges` 管理员后台（`henxsocial-manage` 权限）：既可自定义勋章规则与手动颁发/撤销，也支持**直接在特殊页可视化定制等级曲线与最多 50 档自定义等级头衔**（自动写入 `MediaWiki:HenXSocial-levels.json` 并全站即时生效，无需修改 `LocalSettings.php`）。
 
 ### 5. 贡献热力图与社区排行榜
 - 直查 MediaWiki 原生 `revision` / `actor` 表（结合 `WANObjectCache` 缓存与保存自动失效），数据零漂移。
@@ -97,8 +97,8 @@
 | `$wgHenXSocialBoardCooldownSeconds` | `10` | 普通用户发言冷却间隔（秒）。 |
 | `$wgHenXSocialMaxPinnedBadges` | `5` | 主页头部最多固定展示的勋章数。 |
 | `$wgHenXSocialBoardPageSize` | `15` | 留言板每页加载的主楼条数。 |
-| `$wgHenXSocialLevelTitles` | `[]` | 可选自定义等级头衔映射（如 `[ 1 => '萌新', 25 => '宗师', 100 => '百级传奇' ]`），留空使用内置百级分档称谓。 |
-| `$wgHenXSocialLevelStepIncrement` | `300` | 10 级以上每升 1 级递增的额外经验（基础步长 5000，设 `0` 可恢复线性）。 |
+| `$wgHenXSocialLevelTitles` | `[]` | 可选 `LocalSettings.php` 兜底等级头衔映射（优先使用管理员在 `Special:HenXSocialBadges` 特殊页保存的在线配置）。 |
+| `$wgHenXSocialLevelStepIncrement` | `300` | 可选 `LocalSettings.php` 兜底的 10 级以上每级递增经验（亦可在 `Special:HenXSocialBadges` 在线调整，设 `0` 为线性）。 |
 
 ---
 
