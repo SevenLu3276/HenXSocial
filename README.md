@@ -14,7 +14,7 @@
 
 <br>
 
-<img src="docs/preview-profile.jpg" alt="HenXSocial User Profile Preview" width="920">
+<img src="docs/preview-profile-en.jpg" alt="HenXSocial User Profile Preview" width="920">
 
 *Clean, responsive user profile card with HD avatars, 2K Retina cover banners, bidirectional Wikitext bios, pinned badges, threaded board, and 365-day contribution heatmap.*
 

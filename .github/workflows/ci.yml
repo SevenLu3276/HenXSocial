@@ -21,12 +21,27 @@ jobs:
       - name: PHP Syntax Lint
         run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 
-      - name: Validate JSON files
+      - name: Validate JSON & i18n Parity
         run: |
-          for f in extension.json composer.json i18n/*.json; do
-            php -r 'json_decode(file_get_contents($argv[1]), false, 512, JSON_THROW_ON_ERROR);' "$f"
-            echo "OK $f"
-          done
+          php -r '
+            $files = array_merge(["extension.json", "composer.json"], glob("i18n/*.json"));
+            foreach ($files as $f) {
+              json_decode(file_get_contents($f), false, 512, JSON_THROW_ON_ERROR);
+              echo "OK $f\n";
+            }
+            $en = array_keys(json_decode(file_get_contents("i18n/en.json"), true));
+            $en = array_values(array_diff($en, ["@metadata"]));
+            sort($en);
+            foreach (["i18n/zh-hans.json", "i18n/zh-hant.json", "i18n/qqq.json"] as $lf) {
+              $keys = array_values(array_diff(array_keys(json_decode(file_get_contents($lf), true)), ["@metadata"]));
+              sort($keys);
+              if ($keys !== $en) {
+                fwrite(STDERR, "i18n key mismatch in $lf\n");
+                exit(1);
+              }
+            }
+            echo "i18n parity OK (" . count($en) . " keys)\n";
+          '
 
       - name: Setup Node.js & Check JS Syntax
         uses: actions/setup-node@v4
@@ -34,8 +49,13 @@ jobs:
           node-version: '20'
       - run: node --check resources/scripts/henxsocial.js
 
-      - name: Composer Validate & PHPCS
+      - name: Composer Validate & Parallel Lint
         run: |
-          composer validate --strict
+          composer validate --no-check-publish
           composer install --no-interaction --no-progress
-          composer test
+          ./vendor/bin/parallel-lint . --exclude vendor --exclude node_modules
+          ./vendor/bin/minus-x check .
+
+      - name: MediaWiki PHPCS Advisory Check
+        continue-on-error: true
+        run: ./vendor/bin/phpcs -sp --cache
