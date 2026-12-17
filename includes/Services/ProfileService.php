@@ -30,6 +30,8 @@ class ProfileService {
 		'cyber' => [ 'msg' => 'henxsocial-cover-cyber', 'css' => 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 45%, #A855F7 100%)' ],
 	];
 
+	public const MAX_CUSTOM_LINKS = 12;
+
 	private const CACHE_TTL = 300;
 
 	/**
@@ -44,12 +46,7 @@ class ProfileService {
 			'title' => '',
 			'bio' => '',
 			'location' => '',
-			'links' => [
-				'website' => '',
-				'bilibili' => '',
-				'github' => '',
-				'qq' => '',
-			],
+			'links' => [],
 			'cover_preset' => 'aurora',
 			'avatar_file' => '',
 			'avatar_updated' => '',
@@ -65,7 +62,7 @@ class ProfileService {
 
 		$services = MediaWikiServices::getInstance();
 		$cache = $services->getMainWANObjectCache();
-		$key = $cache->makeKey( 'henxsocial', 'profile', 'v1', $userId );
+		$key = $cache->makeKey( 'henxsocial', 'profile', 'v2', $userId );
 
 		return $cache->getWithSetCallback(
 			$key,
@@ -120,12 +117,7 @@ class ProfileService {
 					'title' => (string)$row->hsp_title,
 					'bio' => (string)( $row->hsp_bio ?? '' ),
 					'location' => (string)$row->hsp_location,
-					'links' => [
-						'website' => (string)( $links['website'] ?? '' ),
-						'bilibili' => (string)( $links['bilibili'] ?? '' ),
-						'github' => (string)( $links['github'] ?? '' ),
-						'qq' => (string)( $links['qq'] ?? '' ),
-					],
+					'links' => self::normalizeLinks( $links ),
 					'cover_preset' => $preset,
 					'avatar_file' => (string)$row->hsp_avatar_file,
 					'avatar_updated' => (string)$row->hsp_avatar_updated,
@@ -175,15 +167,16 @@ class ProfileService {
 
 		$links = $current['links'];
 		if ( isset( $input['links'] ) && is_array( $input['links'] ) ) {
-			$links['website'] = $this->sanitizeUrl( (string)( $input['links']['website'] ?? '' ) );
-			$links['bilibili'] = $this->sanitizeUrl( (string)( $input['links']['bilibili'] ?? '' ) );
-			$links['github'] = $this->sanitizeUrl( (string)( $input['links']['github'] ?? '' ) );
-			$links['qq'] = mb_substr( trim( (string)( $input['links']['qq'] ?? '' ) ), 0, 32, 'UTF-8' );
+			$links = self::normalizeLinks( $input['links'] );
 		}
 
 		// Fire extensible pre-save content audit hook (for DoubaoAudit etc.)
 		if ( !$bypassHooks ) {
-			$auditText = trim( implode( "\n", array_filter( [ $nickname, $title, $location, $bio ] ) ) );
+			$linkAuditParts = [];
+			foreach ( $links as $lk ) {
+				$linkAuditParts[] = $lk['label'] . ' ' . $lk['value'];
+			}
+			$auditText = trim( implode( "\n", array_filter( array_merge( [ $nickname, $title, $location, $bio ], $linkAuditParts ) ) ) );
 			if ( $auditText !== '' ) {
 				$auditStatus = Status::newGood();
 				MediaWikiServices::getInstance()->getHookContainer()->run(
@@ -563,10 +556,101 @@ class ProfileService {
 
 	public function invalidateCache( int $userId ): void {
 		$cache = MediaWikiServices::getInstance()->getMainWANObjectCache();
+		$cache->delete( $cache->makeKey( 'henxsocial', 'profile', 'v2', $userId ) );
 		$cache->delete( $cache->makeKey( 'henxsocial', 'profile', 'v1', $userId ) );
 	}
 
-	private function sanitizeUrl( string $url ): string {
+	/**
+	 * Normalize social links into an ordered list of [ 'label' => string, 'value' => string ].
+	 * Automatically converts legacy fixed-key objects ({ website, bilibili, github, qq }).
+	 *
+	 * @param mixed $raw
+	 * @return array<int,array{label:string,value:string}>
+	 */
+	public static function normalizeLinks( $raw ): array {
+		if ( !is_array( $raw ) ) {
+			return [];
+		}
+
+		$legacyLabels = [
+			'website' => 'Website',
+			'bilibili' => 'Bilibili',
+			'github' => 'GitHub',
+			'qq' => 'QQ',
+		];
+		$isLegacyAssoc = false;
+		foreach ( array_keys( $legacyLabels ) as $lk ) {
+			if ( array_key_exists( $lk, $raw ) ) {
+				$isLegacyAssoc = true;
+				break;
+			}
+		}
+
+		$result = [];
+		if ( $isLegacyAssoc ) {
+			foreach ( $legacyLabels as $lk => $defaultLabel ) {
+				$val = trim( (string)( $raw[$lk] ?? '' ) );
+				if ( $val === '' ) {
+					continue;
+				}
+				if ( $lk !== 'qq' ) {
+					$val = self::sanitizeHttpUrl( $val );
+					if ( $val === '' ) {
+						continue;
+					}
+				} else {
+					$val = mb_substr( $val, 0, 80, 'UTF-8' );
+				}
+				$result[] = [ 'label' => $defaultLabel, 'value' => $val ];
+			}
+			return array_slice( $result, 0, self::MAX_CUSTOM_LINKS );
+		}
+
+		foreach ( $raw as $item ) {
+			if ( count( $result ) >= self::MAX_CUSTOM_LINKS ) {
+				break;
+			}
+			if ( !is_array( $item ) ) {
+				continue;
+			}
+			$label = mb_substr( trim( (string)( $item['label'] ?? '' ) ), 0, 24, 'UTF-8' );
+			$rawVal = trim( (string)( $item['value'] ?? $item['url'] ?? '' ) );
+			if ( $rawVal === '' ) {
+				continue;
+			}
+			if ( preg_match( '/^(javascript|vbscript|data|file):/i', $rawVal ) ) {
+				continue;
+			}
+
+			if ( preg_match( '#^https?://#i', $rawVal ) ) {
+				$value = self::sanitizeHttpUrl( $rawVal );
+			} elseif ( preg_match( '#^www\.[^\s]+\.[^\s]+$#i', $rawVal ) ) {
+				$value = self::sanitizeHttpUrl( 'https://' . $rawVal );
+			} else {
+				$value = mb_substr( preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $rawVal ) ?? $rawVal, 0, 120, 'UTF-8' );
+			}
+			if ( $value === '' ) {
+				continue;
+			}
+
+			if ( $label === '' ) {
+				$label = self::inferLinkLabel( $value );
+			}
+
+			$result[] = [
+				'label' => $label,
+				'value' => $value,
+			];
+		}
+
+		return $result;
+	}
+
+	public static function isHttpUrl( string $val ): bool {
+		return (bool)preg_match( '#^https?://#i', $val ) && filter_var( $val, FILTER_VALIDATE_URL ) !== false;
+	}
+
+	private static function sanitizeHttpUrl( string $url ): string {
 		$url = trim( $url );
 		if ( $url === '' ) {
 			return '';
@@ -577,6 +661,36 @@ class ProfileService {
 		if ( !filter_var( $url, FILTER_VALIDATE_URL ) ) {
 			return '';
 		}
-		return mb_substr( $url, 0, 255, 'UTF-8' );
+		return mb_substr( $url, 0, 300, 'UTF-8' );
+	}
+
+	private static function inferLinkLabel( string $value ): string {
+		if ( self::isHttpUrl( $value ) ) {
+			$host = strtolower( (string)( parse_url( $value, PHP_URL_HOST ) ?? '' ) );
+			$host = preg_replace( '/^www\./', '', $host ) ?? $host;
+			$known = [
+				'github.com' => 'GitHub',
+				'space.bilibili.com' => 'Bilibili',
+				'bilibili.com' => 'Bilibili',
+				'weibo.com' => 'Weibo',
+				'x.com' => 'X',
+				'twitter.com' => 'X',
+				'youtube.com' => 'YouTube',
+				'youtu.be' => 'YouTube',
+				'xiaohongshu.com' => 'Xiaohongshu',
+				'zhihu.com' => 'Zhihu',
+				'douyin.com' => 'Douyin',
+				't.me' => 'Telegram',
+				'discord.gg' => 'Discord',
+				'discord.com' => 'Discord',
+			];
+			if ( isset( $known[$host] ) ) {
+				return $known[$host];
+			}
+			if ( $host !== '' ) {
+				return mb_substr( $host, 0, 24, 'UTF-8' );
+			}
+		}
+		return 'Link';
 	}
 }

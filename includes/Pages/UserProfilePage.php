@@ -336,20 +336,14 @@ class UserProfilePage extends Article {
 
 	private function renderLinksHtml( array $links, $context ): string {
 		$items = [];
-		$defs = [
-			'website' => $context->msg( 'henxsocial-field-link-website' )->text(),
-			'bilibili' => $context->msg( 'henxsocial-field-link-bilibili' )->text(),
-			'github' => $context->msg( 'henxsocial-field-link-github' )->text(),
-		];
-		foreach ( $defs as $key => $label ) {
-			$val = trim( (string)( $links[$key] ?? '' ) );
-			if ( $val !== '' ) {
+		foreach ( ProfileService::normalizeLinks( $links ) as $link ) {
+			$label = $link['label'];
+			$val = $link['value'];
+			if ( ProfileService::isHttpUrl( $val ) ) {
 				$items[] = '<a class="hxs-link-chip" href="' . htmlspecialchars( $val, ENT_QUOTES ) . '" target="_blank" rel="noopener noreferrer">' . htmlspecialchars( $label ) . ' ↗</a>';
+			} else {
+				$items[] = '<span class="hxs-link-chip hxs-link-static">' . htmlspecialchars( $label . ': ' . $val ) . '</span>';
 			}
-		}
-		$qq = trim( (string)( $links['qq'] ?? '' ) );
-		if ( $qq !== '' ) {
-			$items[] = '<span class="hxs-link-chip hxs-link-static">' . htmlspecialchars( $context->msg( 'henxsocial-field-link-qq' )->text() . ': ' . $qq ) . '</span>';
 		}
 		return $items ? '<div class="hxs-links-list">' . implode( '', $items ) . '</div>' : '';
 	}

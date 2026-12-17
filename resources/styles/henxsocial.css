@@ -1519,8 +1519,70 @@ html.hx-low-motion .hxs-modal-backdrop * {
 	accent-color: var(--hxs-accent);
 }
 
+/* ==================== Dynamic Custom Links Editor ==================== */
+.hxs-links-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.hxs-links-editor-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.hxs-link-edit-row {
+	display: grid;
+	grid-template-columns: minmax(110px, 165px) minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: center;
+}
+
+.hxs-link-edit-row input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 9px 12px;
+	border-radius: 10px;
+	border: 1px solid var(--hxs-border);
+	background: var(--hxs-surface);
+	color: var(--hxs-text);
+	font-size: 13.5px;
+	outline: none;
+	transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hxs-link-edit-row input:focus {
+	border-color: var(--hxs-accent);
+	box-shadow: 0 0 0 3px var(--hxs-accent-soft);
+}
+
+.hxs-link-remove-btn {
+	min-width: 34px;
+	height: 36px;
+	padding: 0;
+	justify-content: center;
+	font-size: 17px;
+	line-height: 1;
+}
+
+.hxs-links-editor-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin-top: 2px;
+}
+
 /* ==================== Mobile Responsive (<= 850px) ==================== */
 @media screen and (max-width: 850px) {
+	.hxs-link-edit-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.hxs-link-edit-row input:first-child {
+		grid-column: 1 / -1;
+	}
 	.hxs-hero-cover {
 		height: 112px;
 	}

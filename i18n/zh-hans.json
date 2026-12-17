@@ -211,5 +211,12 @@
 	"henxsocial-echo-board-header": "$1 在你的留言板留下了新消息",
 	"henxsocial-echo-board-reply-header": "$1 在留言板回复了你",
 	"henxsocial-echo-board-bundle": "$1 等人在你的留言板发来了 $2 条新消息",
-	"henxsocial-echo-achievement-header": "恭喜！你解锁了新成就勋章「$1」"
+	"henxsocial-echo-achievement-header": "恭喜！你解锁了新成就勋章「$1」",
+	"henxsocial-links-section-title": "自定义社交链接与联系方式",
+	"henxsocial-links-add": "+ 添加链接",
+	"henxsocial-links-label-placeholder": "名称（如：B站、博客、QQ）",
+	"henxsocial-links-value-placeholder": "https://... 或账号/群号",
+	"henxsocial-links-hint": "以 https:// 开头自动显示为可点击外链，填写账号或群号则显示为文本标签（最多 12 项）。",
+	"henxsocial-links-remove": "删除",
+	"henxsocial-links-max-reached": "最多支持添加 12 条自定义链接。"
 }

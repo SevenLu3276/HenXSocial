@@ -593,7 +593,13 @@
 	function openProfileEditModal( root, cfg ) {
 		closeModals();
 		var p = cfg.profile || {};
-		var links = p.links || {};
+		var existingLinks = normalizeClientLinks( p.links );
+		if ( !existingLinks.length ) {
+			existingLinks = [ { label: '', value: '' } ];
+		}
+		var linksRowsHtml = existingLinks.map( function ( lk ) {
+			return buildLinkEditorRowHtml( lk.label, lk.value, 'link_label', 'link_value' );
+		} ).join( '' );
 		var presetsHtml = ( cfg.hasCustomCover
 			? '<label class="hxs-cover-option"><input type="radio" name="cover_preset" value="__keep__" checked><span class="hxs-cover-swatch" style="background-image:url(\'' + esc( cfg.coverUrl ) + '\');background-size:cover;background-position:center;"></span><span>' + esc( mw.msg( 'henxsocial-cover-keep-custom' ) ) + '</span></label>'
 			: ''
@@ -619,10 +625,16 @@
 						'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-nickname' ) ) + '</span><input type="text" name="nickname" maxlength="40" value="' + esc( p.nickname || '' ) + '"></label>' +
 						'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-title' ) ) + '</span><input type="text" name="title" maxlength="48" value="' + esc( p.title || '' ) + '"></label>' +
 						'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-location' ) ) + '</span><input type="text" name="location" maxlength="60" value="' + esc( p.location || '' ) + '"></label>' +
-						'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-link-qq' ) ) + '</span><input type="text" name="qq" maxlength="32" value="' + esc( links.qq || '' ) + '"></label>' +
-						'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-link-website' ) ) + '</span><input type="url" name="website" value="' + esc( links.website || '' ) + '" placeholder="https://..."></label>' +
-						'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-link-bilibili' ) ) + '</span><input type="url" name="bilibili" value="' + esc( links.bilibili || '' ) + '" placeholder="https://..."></label>' +
-						'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-link-github' ) ) + '</span><input type="url" name="github" value="' + esc( links.github || '' ) + '" placeholder="https://github.com/..."></label>' +
+					'</div>' +
+					'<div class="hxs-field">' +
+						'<span>' + esc( mw.msg( 'henxsocial-links-section-title' ) ) + '</span>' +
+						'<div class="hxs-links-editor" data-hxs-links-editor data-hxs-max-links="12" data-hxs-name-label="link_label" data-hxs-name-value="link_value">' +
+							'<div class="hxs-links-editor-list" data-hxs-links-list>' + linksRowsHtml + '</div>' +
+							'<div class="hxs-links-editor-bar">' +
+								'<button type="button" class="hxs-btn hxs-btn-sm hxs-btn-ghost" data-hxs-link-add>' + esc( mw.msg( 'henxsocial-links-add' ) ) + '</button>' +
+								'<span class="hxs-muted" style="font-size:12px;">' + esc( mw.msg( 'henxsocial-links-hint' ) ) + '</span>' +
+							'</div>' +
+						'</div>' +
 					'</div>' +
 					'<label class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-bio' ) ) + '</span><textarea name="bio" rows="5" maxlength="20000">' + esc( p.bio || '' ) + '</textarea></label>' +
 					'<div class="hxs-field"><span>' + esc( mw.msg( 'henxsocial-field-cover' ) ) + '</span><div class="hxs-cover-grid">' + presetsHtml + '</div></div>' +
@@ -636,6 +648,7 @@
 			'</div>';
 
 		document.body.appendChild( backdrop );
+		bindLinksEditor( backdrop.querySelector( '[data-hxs-links-editor]' ) );
 		backdrop.querySelectorAll( '[data-hxs-close]' ).forEach( function ( btn ) {
 			btn.addEventListener( 'click', closeModals );
 		} );
@@ -655,12 +668,7 @@
 			errBox.classList.add( 'hxs-hidden' );
 
 			var fd = new FormData( form );
-			var linksObj = {
-				website: String( fd.get( 'website' ) || '' ),
-				bilibili: String( fd.get( 'bilibili' ) || '' ),
-				github: String( fd.get( 'github' ) || '' ),
-				qq: String( fd.get( 'qq' ) || '' )
-			};
+			var customLinks = collectLinksFromEditor( form.querySelector( '[data-hxs-links-editor]' ) );
 
 			createApi().postWithToken( 'csrf', {
 				action: 'henxsocial-profile',
@@ -672,7 +680,7 @@
 				bio: String( fd.get( 'bio' ) || '' ),
 				cover_preset: String( fd.get( 'cover_preset' ) || '__keep__' ),
 				board_enabled: form.querySelector( '[name="board_enabled"]' ).checked ? 1 : 0,
-				links: JSON.stringify( linksObj )
+				links: JSON.stringify( customLinks )
 			} ).done( function ( resp ) {
 				var payload = resp['henxsocial-profile'] || {};
 				var updated = payload.profile;
@@ -699,6 +707,10 @@
 					if ( locEl ) {
 						locEl.innerHTML = updated.location ? esc( updated.location ) : '<span class="hxs-muted">—</span>';
 					}
+					var linksBoxEl = root.querySelector( '[data-hxs-links-box]' );
+					if ( linksBoxEl ) {
+						linksBoxEl.innerHTML = renderLinksChipsHtml( updated.links );
+					}
 					var coverEl = root.querySelector( '[data-hxs-cover]' );
 					var matchedPreset = ( cfg.coverPresets || [] ).find( function ( x ) {
 						return x.key === updated.cover_preset;
@@ -719,6 +731,141 @@
 				submitBtn.disabled = false;
 			} );
 		} );
+	}
+
+	/* ==================== Custom Links Editor Helpers ==================== */
+	function normalizeClientLinks( raw ) {
+		if ( !raw ) {
+			return [];
+		}
+		if ( Array.isArray( raw ) ) {
+			return raw.map( function ( item ) {
+				return {
+					label: String( ( item && item.label ) || '' ),
+					value: String( ( item && ( item.value || item.url ) ) || '' )
+				};
+			} ).filter( function ( x ) {
+				return x.value.trim() !== '';
+			} );
+		}
+		var legacyMap = [
+			[ 'website', mw.msg( 'henxsocial-field-link-website' ) ],
+			[ 'bilibili', mw.msg( 'henxsocial-field-link-bilibili' ) ],
+			[ 'github', mw.msg( 'henxsocial-field-link-github' ) ],
+			[ 'qq', mw.msg( 'henxsocial-field-link-qq' ) ]
+		];
+		var out = [];
+		legacyMap.forEach( function ( pair ) {
+			var v = String( raw[pair[0]] || '' ).trim();
+			if ( v ) {
+				out.push( { label: pair[1], value: v } );
+			}
+		} );
+		return out;
+	}
+
+	function buildLinkEditorRowHtml( label, value, labelName, valueName ) {
+		return '<div class="hxs-link-edit-row" data-hxs-link-row>' +
+			'<input type="text" name="' + esc( labelName ) + '" maxlength="24" value="' + esc( label || '' ) + '" placeholder="' + esc( mw.msg( 'henxsocial-links-label-placeholder' ) ) + '">' +
+			'<input type="text" name="' + esc( valueName ) + '" maxlength="300" value="' + esc( value || '' ) + '" placeholder="' + esc( mw.msg( 'henxsocial-links-value-placeholder' ) ) + '">' +
+			'<button type="button" class="hxs-btn hxs-btn-sm hxs-btn-ghost hxs-link-remove-btn" data-hxs-link-remove title="' + esc( mw.msg( 'henxsocial-links-remove' ) ) + '">&times;</button>' +
+		'</div>';
+	}
+
+	function bindLinksEditor( editorEl ) {
+		if ( !editorEl || editorEl.dataset.hxsLinksBound === '1' ) {
+			return;
+		}
+		editorEl.dataset.hxsLinksBound = '1';
+		var listEl = editorEl.querySelector( '[data-hxs-links-list]' );
+		var addBtn = editorEl.querySelector( '[data-hxs-link-add]' );
+		var maxLinks = parseInt( editorEl.getAttribute( 'data-hxs-max-links' ) || '12', 10 ) || 12;
+		var labelName = editorEl.getAttribute( 'data-hxs-name-label' ) || 'link_label';
+		var valueName = editorEl.getAttribute( 'data-hxs-name-value' ) || 'link_value';
+
+		function syncAddState() {
+			if ( !addBtn || !listEl ) {
+				return;
+			}
+			var count = listEl.querySelectorAll( '[data-hxs-link-row]' ).length;
+			addBtn.disabled = count >= maxLinks;
+		}
+
+		editorEl.addEventListener( 'click', function ( e ) {
+			if ( !listEl ) {
+				return;
+			}
+			var addTrigger = e.target && e.target.closest ? e.target.closest( '[data-hxs-link-add]' ) : null;
+			if ( addTrigger && editorEl.contains( addTrigger ) ) {
+				e.preventDefault();
+				var rows = listEl.querySelectorAll( '[data-hxs-link-row]' );
+				if ( rows.length >= maxLinks ) {
+					showToast( mw.msg( 'henxsocial-links-max-reached' ) );
+					return;
+				}
+				var temp = document.createElement( 'div' );
+				temp.innerHTML = buildLinkEditorRowHtml( '', '', labelName, valueName );
+				var newRow = temp.firstElementChild;
+				listEl.appendChild( newRow );
+				syncAddState();
+				var firstInput = newRow.querySelector( 'input' );
+				if ( firstInput ) {
+					firstInput.focus();
+				}
+				return;
+			}
+
+			var removeTrigger = e.target && e.target.closest ? e.target.closest( '[data-hxs-link-remove]' ) : null;
+			if ( removeTrigger && editorEl.contains( removeTrigger ) ) {
+				e.preventDefault();
+				var row = removeTrigger.closest( '[data-hxs-link-row]' );
+				if ( !row ) {
+					return;
+				}
+				var allRows = listEl.querySelectorAll( '[data-hxs-link-row]' );
+				if ( allRows.length <= 1 ) {
+					row.querySelectorAll( 'input' ).forEach( function ( inp ) {
+						inp.value = '';
+					} );
+				} else {
+					row.remove();
+				}
+				syncAddState();
+			}
+		} );
+
+		syncAddState();
+	}
+
+	function collectLinksFromEditor( editorEl ) {
+		if ( !editorEl ) {
+			return [];
+		}
+		var out = [];
+		editorEl.querySelectorAll( '[data-hxs-link-row]' ).forEach( function ( row ) {
+			var inputs = row.querySelectorAll( 'input' );
+			var label = inputs[0] ? String( inputs[0].value || '' ).trim() : '';
+			var val = inputs[1] ? String( inputs[1].value || '' ).trim() : '';
+			if ( val !== '' ) {
+				out.push( { label: label, value: val } );
+			}
+		} );
+		return out;
+	}
+
+	function renderLinksChipsHtml( links ) {
+		var list = normalizeClientLinks( links );
+		if ( !list.length ) {
+			return '';
+		}
+		var items = list.map( function ( lk ) {
+			var isUrl = /^https?:\/\/\S+$/i.test( lk.value );
+			if ( isUrl ) {
+				return '<a class="hxs-link-chip" href="' + esc( lk.value ) + '" target="_blank" rel="noopener noreferrer">' + esc( lk.label ) + ' ↗</a>';
+			}
+			return '<span class="hxs-link-chip hxs-link-static">' + esc( lk.label + ': ' + lk.value ) + '</span>';
+		} );
+		return '<div class="hxs-links-list">' + items.join( '' ) + '</div>';
 	}
 
 	/* ==================== Board Tab Controller ==================== */
@@ -1310,6 +1457,9 @@
 		} catch ( e ) {
 			return;
 		}
+
+		// Wire any inline custom-links editors (e.g. Special:HenXSocialSettings)
+		root.querySelectorAll( '[data-hxs-links-editor]' ).forEach( bindLinksEditor );
 
 		// Delegated action triggers (avatar cropper, cover cropper, inline profile edit)
 		root.addEventListener( 'click', function ( e ) {

@@ -211,5 +211,12 @@
 	"henxsocial-echo-board-header": "$1 posted a new message on your board",
 	"henxsocial-echo-board-reply-header": "$1 replied to your board message",
 	"henxsocial-echo-board-bundle": "$1 and others sent $2 new messages on your board",
-	"henxsocial-echo-achievement-header": "You unlocked a new achievement badge: \"$1\""
+	"henxsocial-echo-achievement-header": "You unlocked a new achievement badge: \"$1\"",
+	"henxsocial-links-section-title": "Custom links & contacts",
+	"henxsocial-links-add": "+ Add link",
+	"henxsocial-links-label-placeholder": "Label (e.g. Blog, X, QQ)",
+	"henxsocial-links-value-placeholder": "https://... or contact ID",
+	"henxsocial-links-hint": "URLs starting with https:// become clickable links; plain text shows as a static badge (max 12).",
+	"henxsocial-links-remove": "Remove",
+	"henxsocial-links-max-reached": "Maximum of 12 custom links reached."
 }

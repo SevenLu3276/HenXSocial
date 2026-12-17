@@ -211,5 +211,12 @@
 	"henxsocial-echo-board-header": "Echo notification header for a new board message. Parameters:\n* $1 - sender username.",
 	"henxsocial-echo-board-reply-header": "Echo notification header for a board reply. Parameters:\n* $1 - sender username.",
 	"henxsocial-echo-board-bundle": "Echo bundled notification header for multiple board messages. Parameters:\n* $1 - latest sender.\n* $2 - count.",
-	"henxsocial-echo-achievement-header": "Echo notification header for unlocking a badge. Parameters:\n* $1 - badge name."
+	"henxsocial-echo-achievement-header": "Echo notification header for unlocking a badge. Parameters:\n* $1 - badge name.",
+	"henxsocial-links-section-title": "Section label for the dynamic custom social links editor.",
+	"henxsocial-links-add": "Button label to add a new custom social link row.",
+	"henxsocial-links-label-placeholder": "Input placeholder for a custom link display label.",
+	"henxsocial-links-value-placeholder": "Input placeholder for a custom link URL or contact handle.",
+	"henxsocial-links-hint": "Helper note below the custom social links editor explaining URL vs static badge behavior.",
+	"henxsocial-links-remove": "Tooltip/label for the button that removes a custom link row.",
+	"henxsocial-links-max-reached": "Toast message shown when trying to add more than the maximum allowed custom links."
 }

@@ -50,6 +50,16 @@ class SpecialHenXSocialSettings extends SpecialPage {
 				$profileService->setUserMuted( $userId, $unmuteId, false );
 				$noticeHtml = '<div class="hxs-alert hxs-alert-ok">' . htmlspecialchars( $this->msg( 'henxsocial-settings-unmuted' )->text() ) . '</div>';
 			} else {
+				$rawLabels = $req->getArray( 'hxs_link_label', [] );
+				$rawValues = $req->getArray( 'hxs_link_value', [] );
+				$customLinks = [];
+				$count = max( count( $rawLabels ), count( $rawValues ) );
+				for ( $i = 0; $i < $count; $i++ ) {
+					$customLinks[] = [
+						'label' => (string)( $rawLabels[$i] ?? '' ),
+						'value' => (string)( $rawValues[$i] ?? '' ),
+					];
+				}
 				$status = $profileService->saveProfile( $user, $userId, [
 					'nickname' => (string)$req->getVal( 'hxs_nickname', '' ),
 					'title' => (string)$req->getVal( 'hxs_title', '' ),
@@ -57,12 +67,7 @@ class SpecialHenXSocialSettings extends SpecialPage {
 					'bio' => (string)$req->getVal( 'hxs_bio', '' ),
 					'cover_preset' => (string)$req->getVal( 'hxs_cover_preset', '__keep__' ),
 					'board_enabled' => $req->getBool( 'hxs_board_enabled' ),
-					'links' => [
-						'website' => (string)$req->getVal( 'hxs_link_website', '' ),
-						'bilibili' => (string)$req->getVal( 'hxs_link_bilibili', '' ),
-						'github' => (string)$req->getVal( 'hxs_link_github', '' ),
-						'qq' => (string)$req->getVal( 'hxs_link_qq', '' ),
-					],
+					'links' => $customLinks,
 				] );
 				if ( $status->isOK() ) {
 					$noticeHtml = '<div class="hxs-alert hxs-alert-ok">✅ ' . htmlspecialchars( $this->msg( 'henxsocial-profile-saved' )->text() ) . '</div>';
@@ -136,6 +141,22 @@ class SpecialHenXSocialSettings extends SpecialPage {
 			),
 		], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 
+		$existingLinks = ProfileService::normalizeLinks( $profile['links'] );
+		if ( !$existingLinks ) {
+			$existingLinks = [ [ 'label' => '', 'value' => '' ] ];
+		}
+		$labelPh = htmlspecialchars( $this->msg( 'henxsocial-links-label-placeholder' )->text(), ENT_QUOTES );
+		$valuePh = htmlspecialchars( $this->msg( 'henxsocial-links-value-placeholder' )->text(), ENT_QUOTES );
+		$removeTitle = htmlspecialchars( $this->msg( 'henxsocial-links-remove' )->text(), ENT_QUOTES );
+		$linkRowsHtml = '';
+		foreach ( $existingLinks as $lk ) {
+			$linkRowsHtml .= '<div class="hxs-link-edit-row" data-hxs-link-row>'
+				. '<input type="text" name="hxs_link_label[]" maxlength="24" value="' . htmlspecialchars( $lk['label'], ENT_QUOTES ) . '" placeholder="' . $labelPh . '">'
+				. '<input type="text" name="hxs_link_value[]" maxlength="300" value="' . htmlspecialchars( $lk['value'], ENT_QUOTES ) . '" placeholder="' . $valuePh . '">'
+				. '<button type="button" class="hxs-btn hxs-btn-sm hxs-btn-ghost hxs-link-remove-btn" data-hxs-link-remove title="' . $removeTitle . '">&times;</button>'
+				. '</div>';
+		}
+
 		$html = '<div class="hxs-shell hxs-settings-shell" id="henx-social-root" data-hxs-config="' . htmlspecialchars( $bootstrap, ENT_QUOTES ) . '">'
 			. '<div class="hxs-page-top">'
 				. '<a class="hxs-btn hxs-btn-ghost" href="' . htmlspecialchars( $userPageUrl, ENT_QUOTES ) . '">← ' . htmlspecialchars( $this->msg( 'henxsocial-back-to-profile' )->text() ) . '</a>'
@@ -166,14 +187,16 @@ class SpecialHenXSocialSettings extends SpecialPage {
 						. '<input type="text" name="hxs_title" maxlength="48" value="' . htmlspecialchars( $profile['title'], ENT_QUOTES ) . '"></label>'
 					. '<label class="hxs-field"><span>' . htmlspecialchars( $this->msg( 'henxsocial-field-location' )->text() ) . '</span>'
 						. '<input type="text" name="hxs_location" maxlength="60" value="' . htmlspecialchars( $profile['location'], ENT_QUOTES ) . '"></label>'
-					. '<label class="hxs-field"><span>' . htmlspecialchars( $this->msg( 'henxsocial-field-link-qq' )->text() ) . '</span>'
-						. '<input type="text" name="hxs_link_qq" maxlength="32" value="' . htmlspecialchars( $profile['links']['qq'], ENT_QUOTES ) . '"></label>'
-					. '<label class="hxs-field"><span>' . htmlspecialchars( $this->msg( 'henxsocial-field-link-website' )->text() ) . '</span>'
-						. '<input type="url" name="hxs_link_website" value="' . htmlspecialchars( $profile['links']['website'], ENT_QUOTES ) . '" placeholder="https://..."></label>'
-					. '<label class="hxs-field"><span>' . htmlspecialchars( $this->msg( 'henxsocial-field-link-bilibili' )->text() ) . '</span>'
-						. '<input type="url" name="hxs_link_bilibili" value="' . htmlspecialchars( $profile['links']['bilibili'], ENT_QUOTES ) . '" placeholder="https://..."></label>'
-					. '<label class="hxs-field"><span>' . htmlspecialchars( $this->msg( 'henxsocial-field-link-github' )->text() ) . '</span>'
-						. '<input type="url" name="hxs_link_github" value="' . htmlspecialchars( $profile['links']['github'], ENT_QUOTES ) . '" placeholder="https://github.com/..."></label>'
+				. '</div>'
+				. '<div class="hxs-field">'
+					. '<span>' . htmlspecialchars( $this->msg( 'henxsocial-links-section-title' )->text() ) . '</span>'
+					. '<div class="hxs-links-editor" data-hxs-links-editor data-hxs-max-links="' . ProfileService::MAX_CUSTOM_LINKS . '" data-hxs-name-label="hxs_link_label[]" data-hxs-name-value="hxs_link_value[]">'
+						. '<div class="hxs-links-editor-list" data-hxs-links-list>' . $linkRowsHtml . '</div>'
+						. '<div class="hxs-links-editor-bar">'
+							. '<button type="button" class="hxs-btn hxs-btn-sm hxs-btn-ghost" data-hxs-link-add>' . htmlspecialchars( $this->msg( 'henxsocial-links-add' )->text() ) . '</button>'
+							. '<span class="hxs-muted" style="font-size:12px;">' . htmlspecialchars( $this->msg( 'henxsocial-links-hint' )->text() ) . '</span>'
+						. '</div>'
+					. '</div>'
 				. '</div>'
 				. '<label class="hxs-field"><span>' . htmlspecialchars( $this->msg( 'henxsocial-field-bio' )->text() ) . '</span>'
 					. '<textarea name="hxs_bio" rows="6" maxlength="20000">' . htmlspecialchars( $profile['bio'] ) . '</textarea></label>'
