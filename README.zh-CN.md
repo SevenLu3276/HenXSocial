@@ -97,6 +97,8 @@
 | `$wgHenXSocialBoardCooldownSeconds` | `10` | 普通用户发言冷却间隔（秒）。 |
 | `$wgHenXSocialMaxPinnedBadges` | `5` | 主页头部最多固定展示的勋章数。 |
 | `$wgHenXSocialBoardPageSize` | `15` | 留言板每页加载的主楼条数。 |
+| `$wgHenXSocialLevelTitles` | `[]` | 可选自定义等级头衔映射（如 `[ 1 => '萌新', 25 => '宗师', 100 => '百级传奇' ]`），留空使用内置百级分档称谓。 |
+| `$wgHenXSocialLevelStepIncrement` | `300` | 10 级以上每升 1 级递增的额外经验（基础步长 5000，设 `0` 可恢复线性）。 |
 
 ---
 

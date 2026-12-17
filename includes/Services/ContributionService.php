@@ -28,7 +28,7 @@ class ContributionService {
 
 		$services = MediaWikiServices::getInstance();
 		$cache = $services->getMainWANObjectCache();
-		$key = $cache->makeKey( 'henxsocial', 'contrib-summary', 'v1', $userId );
+		$key = $cache->makeKey( 'henxsocial', 'contrib-summary', 'v2', $userId );
 
 		return $cache->getWithSetCallback(
 			$key,
@@ -89,6 +89,7 @@ class ContributionService {
 					'exp' => $exp,
 					'level' => $levelInfo['level'],
 					'level_title' => $levelInfo['title'],
+					'level_tier' => $levelInfo['tier'],
 					'level_progress' => $levelInfo['progress'],
 					'next_level_exp' => $levelInfo['next_exp'],
 				];
@@ -209,7 +210,7 @@ class ContributionService {
 		$limit = max( 1, min( 100, $limit ) );
 		$services = MediaWikiServices::getInstance();
 		$cache = $services->getMainWANObjectCache();
-		$key = $cache->makeKey( 'henxsocial', 'leaderboard', 'v1', $period, $limit );
+		$key = $cache->makeKey( 'henxsocial', 'leaderboard', 'v2', $period, $limit );
 
 		return $cache->getWithSetCallback(
 			$key,
@@ -322,6 +323,7 @@ class ContributionService {
 						'badges' => $badgeCnt,
 						'level' => $lv['level'],
 						'level_title' => $lv['title'],
+						'level_tier' => $lv['tier'],
 					];
 				}
 				return $list;
@@ -331,38 +333,37 @@ class ContributionService {
 
 	public function invalidateUserCache( int $userId ): void {
 		$cache = MediaWikiServices::getInstance()->getMainWANObjectCache();
+		$cache->delete( $cache->makeKey( 'henxsocial', 'contrib-summary', 'v2', $userId ) );
 		$cache->delete( $cache->makeKey( 'henxsocial', 'contrib-summary', 'v1', $userId ) );
 		$cache->delete( $cache->makeKey( 'henxsocial', 'contrib-heatmap', 'v1', $userId ) );
 	}
 
 	/**
-	 * Progressive level curve: Lv.1 to Lv.20+ with community titles.
+	 * Smooth nonlinear 100-level progression with 7 visual prestige tiers and custom title support.
 	 *
-	 * @return array{level:int,title:string,progress:int,next_exp:int}
+	 * @return array{level:int,title:string,tier:int,progress:int,next_exp:int}
 	 */
 	public static function calculateLevel( int $exp ): array {
 		$thresholds = [
-			1 => [ 0, 'henxsocial-level-title-1' ],
-			2 => [ 50, 'henxsocial-level-title-2' ],
-			3 => [ 150, 'henxsocial-level-title-3' ],
-			4 => [ 350, 'henxsocial-level-title-4' ],
-			5 => [ 700, 'henxsocial-level-title-5' ],
-			6 => [ 1200, 'henxsocial-level-title-6' ],
-			7 => [ 2000, 'henxsocial-level-title-7' ],
-			8 => [ 3500, 'henxsocial-level-title-8' ],
-			9 => [ 6000, 'henxsocial-level-title-9' ],
-			10 => [ 10000, 'henxsocial-level-title-10' ],
+			1 => 0,
+			2 => 50,
+			3 => 150,
+			4 => 350,
+			5 => 700,
+			6 => 1200,
+			7 => 2000,
+			8 => 3500,
+			9 => 6000,
+			10 => 10000,
 		];
 
 		$level = 1;
-		$titleKey = 'henxsocial-level-title-1';
 		$curMin = 0;
 		$nextExp = 50;
 
-		foreach ( $thresholds as $lv => [ $minExp, $lvKey ] ) {
+		foreach ( $thresholds as $lv => $minExp ) {
 			if ( $exp >= $minExp ) {
 				$level = $lv;
-				$titleKey = $lvKey;
 				$curMin = $minExp;
 			} else {
 				$nextExp = $minExp;
@@ -371,21 +372,106 @@ class ContributionService {
 		}
 
 		if ( $level === 10 ) {
-			$extraLevels = (int)floor( ( $exp - 10000 ) / 5000 );
-			$level = 10 + $extraLevels;
-			$curMin = 10000 + $extraLevels * 5000;
-			$nextExp = $curMin + 5000;
+			$config = MediaWikiServices::getInstance()->getMainConfig();
+			$stepInc = $config->has( 'HenXSocialLevelStepIncrement' )
+				? max( 0, (int)$config->get( 'HenXSocialLevelStepIncrement' ) )
+				: 300;
+			$curMin = 10000;
+			$step = 5000;
+			while ( $exp >= $curMin + $step && $level < 999 ) {
+				$curMin += $step;
+				$level++;
+				$step += $stepInc;
+			}
+			$nextExp = $curMin + $step;
 		}
 
 		$span = max( 1, $nextExp - $curMin );
 		$progress = min( 100, max( 0, (int)round( ( $exp - $curMin ) * 100 / $span ) ) );
+		$tier = self::resolveLevelTier( $level );
+		$title = self::resolveLevelTitle( $level );
 
 		return [
 			'level' => $level,
-			'title' => wfMessage( $titleKey )->text(),
+			'title' => $title,
+			'tier' => $tier,
 			'progress' => $progress,
 			'next_exp' => $nextExp,
 		];
+	}
+
+	/**
+	 * Map level to 1..7 prestige visual tier (Lv.1-4, 5-9, 10-24, 25-49, 50-74, 75-99, 100+).
+	 */
+	public static function resolveLevelTier( int $level ): int {
+		if ( $level >= 100 ) {
+			return 7;
+		}
+		if ( $level >= 75 ) {
+			return 6;
+		}
+		if ( $level >= 50 ) {
+			return 5;
+		}
+		if ( $level >= 25 ) {
+			return 4;
+		}
+		if ( $level >= 10 ) {
+			return 3;
+		}
+		if ( $level >= 5 ) {
+			return 2;
+		}
+		return 1;
+	}
+
+	/**
+	 * Resolve level title from $wgHenXSocialLevelTitles (if configured) or localized built-in 100-level titles.
+	 */
+	public static function resolveLevelTitle( int $level ): string {
+		$config = MediaWikiServices::getInstance()->getMainConfig();
+		$custom = $config->has( 'HenXSocialLevelTitles' ) ? $config->get( 'HenXSocialLevelTitles' ) : [];
+		if ( is_array( $custom ) && $custom ) {
+			$normalized = [];
+			foreach ( $custom as $minLv => $label ) {
+				$lvInt = (int)$minLv;
+				$clean = mb_substr( trim( preg_replace( '/[\x00-\x1F\x7F]+/', '', (string)$label ) ?? '' ), 0, 32, 'UTF-8' );
+				if ( $lvInt >= 1 && $clean !== '' ) {
+					$normalized[$lvInt] = $clean;
+				}
+			}
+			if ( $normalized ) {
+				krsort( $normalized, SORT_NUMERIC );
+				foreach ( $normalized as $minLv => $label ) {
+					if ( $level >= $minLv ) {
+						return $label;
+					}
+				}
+			}
+		}
+
+		$builtinKeys = [
+			100 => 'henxsocial-level-title-100',
+			75 => 'henxsocial-level-title-75',
+			50 => 'henxsocial-level-title-50',
+			25 => 'henxsocial-level-title-25',
+			10 => 'henxsocial-level-title-10',
+			9 => 'henxsocial-level-title-9',
+			8 => 'henxsocial-level-title-8',
+			7 => 'henxsocial-level-title-7',
+			6 => 'henxsocial-level-title-6',
+			5 => 'henxsocial-level-title-5',
+			4 => 'henxsocial-level-title-4',
+			3 => 'henxsocial-level-title-3',
+			2 => 'henxsocial-level-title-2',
+			1 => 'henxsocial-level-title-1',
+		];
+		foreach ( $builtinKeys as $minLv => $msgKey ) {
+			if ( $level >= $minLv ) {
+				return wfMessage( $msgKey )->text();
+			}
+		}
+		return wfMessage( 'henxsocial-level-title-1' )->text();
 	}
 
 	private function emptySummary(): array {
@@ -398,7 +484,8 @@ class ContributionService {
 			'joined_date' => '—',
 			'exp' => 0,
 			'level' => 1,
-			'level_title' => wfMessage( 'henxsocial-level-title-1' )->text(),
+			'level_title' => self::resolveLevelTitle( 1 ),
+			'level_tier' => 1,
 			'level_progress' => 0,
 			'next_level_exp' => 50,
 		];

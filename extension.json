@@ -110,6 +110,14 @@
 		"HenXSocialBoardPageSize": {
 			"value": 15,
 			"description": "Default top-level messages per page on user message boards."
+		},
+		"HenXSocialLevelTitles": {
+			"value": [],
+			"description": "Optional associative map of [ minLevel => 'Custom Title' ] to override built-in level titles."
+		},
+		"HenXSocialLevelStepIncrement": {
+			"value": 300,
+			"description": "Extra EXP added to each level step above Lv.10 for smooth nonlinear 100-level progression (base step 5000; set 0 for linear)."
 		}
 	},
 	"ResourceFileModulePaths": {

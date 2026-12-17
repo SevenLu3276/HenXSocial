@@ -99,6 +99,8 @@
 | `$wgHenXSocialBoardCooldownSeconds` | `10` | Minimum seconds between posts for non-moderators. |
 | `$wgHenXSocialMaxPinnedBadges` | `5` | Max showcase badges pinned on the profile header. |
 | `$wgHenXSocialBoardPageSize` | `15` | Top-level board messages per page. |
+| `$wgHenXSocialLevelTitles` | `[]` | Optional `[ minLevel => 'Title' ]` map to customize level titles (e.g. `[ 1 => 'Newcomer', 25 => 'Grandmaster', 100 => 'Apex' ]`). |
+| `$wgHenXSocialLevelStepIncrement` | `300` | Extra EXP added per level above Lv.10 for smooth nonlinear 100-level scaling (base step 5000; `0` for linear). |
 
 ---
 

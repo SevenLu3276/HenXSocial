@@ -232,12 +232,12 @@ class UserProfilePage extends Article {
 							. '<div class="hxs-name-row">'
 								. '<h2 class="hxs-display-name" data-hxs-bind="displayName">' . htmlspecialchars( $displayName ) . '</h2>'
 								. $subUserHtml
-								. '<span class="hxs-pill hxs-pill-level">Lv.' . (int)$contrib['level'] . ' · ' . htmlspecialchars( $contrib['level_title'] ) . '</span>'
+								. '<span class="hxs-pill hxs-pill-level hxs-level-tier-' . (int)( $contrib['level_tier'] ?? 1 ) . '">Lv.' . (int)$contrib['level'] . ' · ' . htmlspecialchars( $contrib['level_title'] ) . '</span>'
 								. $titlePillHtml
 								. $groupPillsHtml
 							. '</div>'
 							. '<div class="hxs-exp-row">'
-								. '<div class="hxs-exp-track"><div class="hxs-exp-fill" style="width:' . (int)$contrib['level_progress'] . '%;"></div></div>'
+								. '<div class="hxs-exp-track"><div class="hxs-exp-fill hxs-exp-tier-' . (int)( $contrib['level_tier'] ?? 1 ) . '" style="width:' . (int)$contrib['level_progress'] . '%;"></div></div>'
 								. '<span class="hxs-exp-text">EXP ' . (int)$contrib['exp'] . ' / ' . (int)$contrib['next_level_exp'] . '</span>'
 							. '</div>'
 							. '<div class="hxs-pinned-row" data-hxs-pinned-row>' . $pinnedHtml . '</div>'

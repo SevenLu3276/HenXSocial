@@ -60,7 +60,7 @@ class SpecialHenXSocialLeaderboard extends SpecialPage {
 				. '<img class="hxs-avatar-sm" src="' . htmlspecialchars( $item['avatar'], ENT_QUOTES ) . '" alt="" loading="lazy">'
 				. '<div class="hxs-lb-user">'
 					. '<div class="hxs-lb-name">' . htmlspecialchars( $item['display_name'] ) . $titleSub . '</div>'
-					. '<div class="hxs-muted" style="font-size:12px;">Lv.' . (int)$item['level'] . ' · ' . htmlspecialchars( $item['level_title'] ) . '</div>'
+					. '<div style="margin-top:3px;"><span class="hxs-pill hxs-pill-level hxs-pill-level-sm hxs-level-tier-' . (int)( $item['level_tier'] ?? 1 ) . '">Lv.' . (int)$item['level'] . ' · ' . htmlspecialchars( $item['level_title'] ) . '</span></div>'
 				. '</div>'
 				. '<div class="hxs-lb-stats">'
 					. '<span><strong>' . (int)$item['edits'] . '</strong> ' . $editsUnit . '</span>'
