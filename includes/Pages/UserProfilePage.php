@@ -183,10 +183,8 @@ class UserProfilePage extends Article {
 
 		$actionBtnsHtml = '';
 		if ( $isOwner ) {
-			$actionBtnsHtml .= '<button type="button" class="hxs-btn hxs-btn-primary" data-hxs-action="open-profile-edit">'
-				. htmlspecialchars( $context->msg( 'henxsocial-edit-profile' )->text() ) . '</button>';
-			$actionBtnsHtml .= '<a class="hxs-btn hxs-btn-ghost" href="' . htmlspecialchars( $settingsUrl, ENT_QUOTES ) . '">'
-				. htmlspecialchars( $context->msg( 'henxsocialsettings' )->text() ) . '</a>';
+			$actionBtnsHtml .= '<a class="hxs-btn hxs-btn-primary" href="' . htmlspecialchars( $settingsUrl, ENT_QUOTES ) . '">'
+				. htmlspecialchars( $context->msg( 'henxsocial-edit-profile' )->text() ) . '</a>';
 		} else {
 			$actionBtnsHtml .= '<a class="hxs-btn hxs-btn-primary" href="' . htmlspecialchars( $talkUrl, ENT_QUOTES ) . '">'
 				. htmlspecialchars( $context->msg( 'henxsocial-user-talk' )->text() ) . '</a>';
